@@ -142,7 +142,7 @@ namespace VRAutism.Cloud.LiveKit
                         {
                             if (string.Equals(entry.NpcBindingId, npcBindingId, StringComparison.Ordinal))
                             {
-                                try { entry.Stream?.Dispose(); } catch { }
+                                DisposeV2Stream(entry.Stream, entry.Source);
                                 entry.Source = source;
                                 entry.Stream = CreateAudioStream(entry.Track, source);
                                 Debug.Log($"[LiveKitService] 🔄 Rebound active stream for track '{entry.Track?.Sid}' to new AudioSource '{source.gameObject.name}'");
@@ -163,7 +163,7 @@ namespace VRAutism.Cloud.LiveKit
                     {
                         if (entry.Source != source)
                         {
-                            try { entry.Stream?.Dispose(); } catch { }
+                            DisposeV2Stream(entry.Stream, entry.Source);
                             entry.Source = source;
                             entry.NpcBindingId = npcBindingId;
                             entry.Stream = CreateAudioStream(entry.Track, source);
@@ -218,7 +218,7 @@ namespace VRAutism.Cloud.LiveKit
                 {
                     if (string.Equals(kvp.Value.NpcBindingId, npcBindingId, StringComparison.Ordinal))
                     {
-                        try { kvp.Value.Stream?.Dispose(); } catch { }
+                        DisposeV2Stream(kvp.Value.Stream, kvp.Value.Source);
                         if (kvp.Value.Track != null)
                         {
                             _pendingAudioTracks[kvp.Key] = new PendingTrackEntry(kvp.Value.Track, npcBindingId);
@@ -252,7 +252,7 @@ namespace VRAutism.Cloud.LiveKit
                     {
                         if (entry.Source != targetSource)
                         {
-                            try { entry.Stream?.Dispose(); } catch { }
+                            DisposeV2Stream(entry.Stream, entry.Source);
                             entry.Source = targetSource;
                             entry.NpcBindingId = npcBindingId;
                             entry.Stream = CreateAudioStream(entry.Track, targetSource);
@@ -353,6 +353,18 @@ namespace VRAutism.Cloud.LiveKit
             source.clip = null;
         }
 
+        private static void DisposeV2Stream(IDisposable stream, AudioSource source)
+        {
+            // A suspended RTC entry can share its source with current cached playback.
+            if (stream == null) return;
+            Debug.Log("[LiveKitService] event=V2_AUDIO_STREAM_DISPOSE_BEGIN");
+            // SDK Dispose stops the source while holding its audio callback lock.
+            // Stop first, outside that lock, so the audio thread can finish before disposal.
+            StopAndClear(source);
+            try { stream?.Dispose(); } catch { }
+            Debug.Log("[LiveKitService] event=V2_AUDIO_STREAM_DISPOSE_END");
+        }
+
         private void ReleaseLocalOwnership(InvocationV1 invocation, long ownerRevision)
             => ReleaseLocalOwnership(invocation, ownerRevision, false);
 
@@ -393,7 +405,7 @@ namespace VRAutism.Cloud.LiveKit
             _pendingAudioTrack = null;
             foreach (var entry in _activeAudioStreams.Values)
             {
-                try { entry.Stream?.Dispose(); } catch { }
+                DisposeV2Stream(entry.Stream, entry.Source);
                 entry.Stream = null;
                 StopAndClear(entry.Source);
             }
@@ -516,7 +528,7 @@ namespace VRAutism.Cloud.LiveKit
                 {
                     if (_activeAudioStreams.TryGetValue(audioTrack.Sid, out var activeEntry))
                     {
-                        try { activeEntry.Stream?.Dispose(); } catch { }
+                        DisposeV2Stream(activeEntry.Stream, activeEntry.Source);
                         _activeAudioStreams.Remove(audioTrack.Sid);
                         Debug.Log($"[LiveKitService] 🔇 Cleaned up active V2 AudioStream for unsubscribed track '{audioTrack.Sid}' (route '{activeEntry.NpcBindingId}')");
                     }
@@ -549,7 +561,7 @@ namespace VRAutism.Cloud.LiveKit
 
                 foreach (var entry in _activeAudioStreams.Values)
                 {
-                    try { entry.Stream?.Dispose(); } catch { }
+                    DisposeV2Stream(entry.Stream, entry.Source);
                 }
                 _activeAudioStreams.Clear();
                 _pendingAudioTracks.Clear();
@@ -576,7 +588,13 @@ namespace VRAutism.Cloud.LiveKit
 
             if (_activeAudioStreams.TryGetValue(sid, out var existingEntry))
             {
-                try { existingEntry.Stream?.Dispose(); } catch { }
+                if (existingEntry.Stream != null && existingEntry.Source == targetSource &&
+                    ReferenceEquals(existingEntry.Track, audioTrack))
+                {
+                    existingEntry.NpcBindingId = npcBindingId;
+                    return;
+                }
+                DisposeV2Stream(existingEntry.Stream, existingEntry.Source);
                 _activeAudioStreams.Remove(sid);
                 Debug.Log($"[LiveKitService] 🧹 Disposed duplicate V2 AudioStream for track '{sid}'");
             }

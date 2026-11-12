@@ -482,6 +482,37 @@ class TeacherAgent(Agent):
         self._runtime = runtime
         self._evaluation_activation_id: str | None = None
 
+    async def llm_node(self, chat_ctx, tools, model_settings):
+        """Graph sessions evaluate speech with tools; graph commands own all dialogue."""
+        graph_owns_speech = getattr(self._runtime, "cache_scope", None) is not None
+        reported_suppression = False
+        async for chunk in Agent.default.llm_node(
+            self, chat_ctx, tools, model_settings
+        ):
+            if graph_owns_speech:
+                if isinstance(chunk, str):
+                    has_text = bool(chunk)
+                else:
+                    has_text = isinstance(chunk, llm.ChatChunk) and bool(
+                        chunk.delta and chunk.delta.content
+                    )
+                if has_text and not reported_suppression:
+                    logger.info(
+                        "[V2] Automatic LLM speech suppressed; graph owns dialogue"
+                    )
+                    reported_suppression = True
+                if isinstance(chunk, str):
+                    continue
+                if has_text:
+                    # Preserve tool calls, provider signatures and usage; never edit
+                    # a provider-owned chunk or forward its free-form text to TTS.
+                    chunk = chunk.model_copy(
+                        update={
+                            "delta": chunk.delta.model_copy(update={"content": None})
+                        }
+                    )
+            yield chunk
+
     async def tts_node(
         self, text: AsyncIterable[str], model_settings: Any
     ) -> AsyncIterator[rtc.AudioFrame]:
@@ -544,10 +575,16 @@ class TeacherAgent(Agent):
 
     async def install_evaluation_tool(self, activation_id: str) -> None:
         # Old LLM generations retain their original callable and immutable ID.
+        graph_owns_speech = getattr(self._runtime, "cache_scope", None) is not None
+
         @function_tool(name="complete_quest")
         async def complete_activation(context: RunContext) -> str:
-            """Call immediately when child speech matches active quest intent."""
-            return await self._complete_activation(activation_id)
+            """Report a matching answer; graph mode must not add praise or dialogue."""
+            result = await self._complete_activation(activation_id)
+            if graph_owns_speech:
+                # LiveKit StopResponse suppresses the automatic reply to this tool.
+                raise llm.StopResponse()
+            return result
 
         await self.update_tools([complete_activation])
 
@@ -717,6 +754,10 @@ async def entrypoint(ctx: JobContext) -> None:
     cache_client = None
     cache_scope = None
     if cache_schema_version == 1:
+        snapshot_started = asyncio.get_running_loop().time()
+        logger.info(
+            "[CACHE] session=%s stage=session_snapshot outcome=started", ctx.room.name
+        )
         try:
             cache_client = TtsCacheClientV1()
             cache_scope = await asyncio.to_thread(
@@ -724,8 +765,14 @@ async def entrypoint(ctx: JobContext) -> None:
             )
             if cache_scope is None:
                 raise CacheServiceError("retained session snapshot is missing")
-        except CacheServiceError:
-            logger.error("[CACHE] Retained session settings are unavailable")
+        except CacheServiceError as exc:
+            logger.error(
+                "[CACHE] Retained session settings are unavailable "
+                "session=%s stage=session_snapshot elapsed_ms=%d detail=%s",
+                ctx.room.name,
+                (asyncio.get_running_loop().time() - snapshot_started) * 1000,
+                str(exc),
+            )
             await send_rtc_event(
                 runtime,
                 "AGENT_INIT_FAILED",
@@ -733,6 +780,11 @@ async def entrypoint(ctx: JobContext) -> None:
             )
             await ctx.room.disconnect()
             return
+        logger.info(
+            "[CACHE] session=%s stage=session_snapshot outcome=ready elapsed_ms=%d",
+            ctx.room.name,
+            (asyncio.get_running_loop().time() - snapshot_started) * 1000,
+        )
         if not _paired_identity_matches_scope(participant.identity, cache_scope):
             logger.error("[CACHE] VR participant does not match retained session PIN")
             await send_rtc_event(

@@ -99,7 +99,17 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
             var request = UnityWebRequest.Get(readUrl);
             var handler = new BoundedDownloadHandler(TtsWavValidatorV1.MaxWavBytes);
             request.downloadHandler = handler;
-            await SendAsync(request, cancellationToken, TtsWavValidatorV1.MaxWavBytes, false, false, timeoutMs);
+            try
+            {
+                await SendAsync(request, cancellationToken, TtsWavValidatorV1.MaxWavBytes, false, false, timeoutMs);
+            }
+            catch (Exception) when (handler.TooLarge)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // ReceiveData aborts oversized responses before SendAsync can report success.
+                // Preserve the validation classification so a cloud hit is not retried as a network error.
+                throw new CacheValidationException("Remote cache artifact exceeded WAV limit.");
+            }
             if (handler.TooLarge) throw new CacheValidationException("Remote cache artifact exceeded WAV limit.");
             return handler.Bytes;
         }

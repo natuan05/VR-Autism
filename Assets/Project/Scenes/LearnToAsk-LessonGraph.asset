@@ -15,6 +15,21 @@ MonoBehaviour:
   _schemaVersion: 2
   _entryNodeId: teacher_introduces_lesson_1
   _nodes:
+  - _id: teacher_introduces_lesson_1
+    _nodeType: 1
+    _position: {x: 0, y: 0}
+    _config:
+      rid: 5702468026820722784
+  - _id: Wait_1
+    _nodeType: 2
+    _position: {x: 0, y: 0}
+    _config:
+      rid: 5702468026820722791
+  - _id: teacher_introduces_lesson_2
+    _nodeType: 1
+    _position: {x: 0, y: 0}
+    _config:
+      rid: 5702468026820722786
   - _id: nam_introduce_timeline
     _nodeType: 4
     _position: {x: 0, y: 0}
@@ -50,21 +65,6 @@ MonoBehaviour:
     _position: {x: 0, y: 0}
     _config:
       rid: 4156067777334739052
-  - _id: teacher_introduces_lesson_1
-    _nodeType: 1
-    _position: {x: 0, y: 0}
-    _config:
-      rid: 5702468026820722784
-  - _id: teacher_introduces_lesson_2
-    _nodeType: 1
-    _position: {x: 0, y: 0}
-    _config:
-      rid: 5702468026820722786
-  - _id: Wait_1
-    _nodeType: 2
-    _position: {x: 0, y: 0}
-    _config:
-      rid: 5702468026820722791
   _edges:
   - _fromNodeId: nam_introduce_timeline
     _toNodeId: move_to_position
@@ -227,6 +227,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - learntoask.say-hello
+        - learntoask.say-hello.button
         _timeoutSeconds: 300
         _voicePrompt: 
     - rid: 4156067777334739046
@@ -235,6 +236,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - learntoask.say-name
+        - learntoask.say-name.button
         _timeoutSeconds: 300
         _voicePrompt: 
     - rid: 4156067777334739048
@@ -243,6 +245,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - learntoask.say-age
+        - learntoask.say-age.button
         _timeoutSeconds: 300
         _voicePrompt: 
     - rid: 4156067777334739050
@@ -251,6 +254,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - learntoask.say-interest
+        - learntoask.say-interest.button
         _timeoutSeconds: 300
         _voicePrompt: 
     - rid: 4156067777334739051

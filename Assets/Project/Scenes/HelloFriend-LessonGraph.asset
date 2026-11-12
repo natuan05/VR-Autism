@@ -1,0 +1,376 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2ea9d271e026d444bffb1f9bc0512dc, type: 3}
+  m_Name: HelloFriend-LessonGraph
+  m_EditorClassIdentifier: Assembly-CSharp::VRAutism.Gameplay.LessonGraphV2.Data.LessonGraph
+  _schemaVersion: 2
+  _entryNodeId: teacher_intro
+  _nodes:
+  - _id: teacher_intro
+    _nodeType: 1
+    _position: {x: 0, y: 0}
+    _config:
+      rid: 101
+  - _id: nam_enters
+    _nodeType: 4
+    _position: {x: 240, y: 0}
+    _config:
+      rid: 102
+  - _id: say_hello
+    _nodeType: 0
+    _position: {x: 480, y: 0}
+    _config:
+      rid: 103
+  - _id: nam_says_name
+    _nodeType: 4
+    _position: {x: 720, y: 0}
+    _config:
+      rid: 104
+  - _id: say_name
+    _nodeType: 0
+    _position: {x: 960, y: 0}
+    _config:
+      rid: 105
+  - _id: nam_says_age
+    _nodeType: 4
+    _position: {x: 1200, y: 0}
+    _config:
+      rid: 106
+  - _id: say_age
+    _nodeType: 0
+    _position: {x: 1440, y: 0}
+    _config:
+      rid: 107
+  - _id: nam_says_goodbye
+    _nodeType: 4
+    _position: {x: 1680, y: 0}
+    _config:
+      rid: 108
+  - _id: say_goodbye
+    _nodeType: 0
+    _position: {x: 1920, y: 0}
+    _config:
+      rid: 109
+  - _id: closing_parallel
+    _nodeType: 5
+    _position: {x: 2160, y: 0}
+    _config:
+      rid: 110
+  - _id: closing_gate
+    _nodeType: 6
+    _position: {x: 2400, y: 0}
+    _config:
+      rid: 111
+  - _id: hellofriend_complete
+    _nodeType: 3
+    _position: {x: 2640, y: 0}
+    _config:
+      rid: 112
+  - _id: nam_leaves
+    _nodeType: 4
+    _position: {x: 2880, y: 0}
+    _config:
+      rid: 113
+  - _id: teacher_conclusion
+    _nodeType: 1
+    _position: {x: 3120, y: 0}
+    _config:
+      rid: 114
+  _edges:
+  - _fromNodeId: teacher_intro
+    _toNodeId: nam_enters
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: teacher_intro
+    _toNodeId: nam_enters
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: teacher_intro
+    _toNodeId: nam_enters
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: nam_enters
+    _toNodeId: say_hello
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: nam_enters
+    _toNodeId: say_hello
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: nam_enters
+    _toNodeId: say_hello
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: say_hello
+    _toNodeId: nam_says_name
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: say_hello
+    _toNodeId: nam_says_name
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: say_hello
+    _toNodeId: nam_says_name
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: nam_says_name
+    _toNodeId: say_name
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: nam_says_name
+    _toNodeId: say_name
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: nam_says_name
+    _toNodeId: say_name
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: say_name
+    _toNodeId: nam_says_age
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: say_name
+    _toNodeId: nam_says_age
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: say_name
+    _toNodeId: nam_says_age
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: nam_says_age
+    _toNodeId: say_age
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: nam_says_age
+    _toNodeId: say_age
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: nam_says_age
+    _toNodeId: say_age
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: say_age
+    _toNodeId: nam_says_goodbye
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: say_age
+    _toNodeId: nam_says_goodbye
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: say_age
+    _toNodeId: nam_says_goodbye
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: nam_says_goodbye
+    _toNodeId: say_goodbye
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: nam_says_goodbye
+    _toNodeId: say_goodbye
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: nam_says_goodbye
+    _toNodeId: say_goodbye
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: say_goodbye
+    _toNodeId: closing_parallel
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: say_goodbye
+    _toNodeId: closing_parallel
+    _priority: 0
+    _condition:
+      rid: 116
+  - _fromNodeId: say_goodbye
+    _toNodeId: closing_parallel
+    _priority: 0
+    _condition:
+      rid: 117
+  - _fromNodeId: closing_parallel
+    _toNodeId: closing_gate
+    _priority: 0
+    _condition:
+      rid: 115
+  - _fromNodeId: closing_gate
+    _toNodeId: hellofriend_complete
+    _priority: 0
+    _condition:
+      rid: 115
+  references:
+    version: 2
+    RefIds:
+    - rid: 101
+      type: {class: DialogueNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _sequenceId: teacher_intro
+        _text: "H\xF4m nay con s\u1EBD l\xE0m quen v\u1EDBi m\u1ED9t ng\u01B0\u1EDDi
+          b\u1EA1n m\u1EDBi. Con h\xE3y l\u1EAFng nghe v\xE0 tr\xF2 chuy\u1EC7n c\xF9ng
+          b\u1EA1n nh\xE9."
+        _npcBindingId: teacher-npc
+        _blocking: 1
+        _timeoutSeconds: 20
+    - rid: 102
+      type: {class: TimelineNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _timelineAsset: {fileID: 11400000, guid: c2c806df38024a2693679fa2ed760001,
+          type: 2}
+        _expectedSignalName: next_quest
+        _timeoutSeconds: 300
+        _timeoutOutcome: 0
+    - rid: 103
+      type: {class: QuestNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _completionBindingIds:
+        - hellofriend.say-hello
+        _timeoutSeconds: 300
+        _voicePrompt:
+    - rid: 104
+      type: {class: TimelineNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _timelineAsset: {fileID: 11400000, guid: c2c806df38024a2693679fa2ed760002,
+          type: 2}
+        _expectedSignalName: next_quest
+        _timeoutSeconds: 300
+        _timeoutOutcome: 0
+    - rid: 105
+      type: {class: QuestNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _completionBindingIds:
+        - hellofriend.say-name
+        _timeoutSeconds: 300
+        _voicePrompt:
+    - rid: 106
+      type: {class: TimelineNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _timelineAsset: {fileID: 11400000, guid: c2c806df38024a2693679fa2ed760003,
+          type: 2}
+        _expectedSignalName: next_quest
+        _timeoutSeconds: 300
+        _timeoutOutcome: 0
+    - rid: 107
+      type: {class: QuestNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _completionBindingIds:
+        - hellofriend.say-age
+        _timeoutSeconds: 300
+        _voicePrompt:
+    - rid: 108
+      type: {class: TimelineNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _timelineAsset: {fileID: 11400000, guid: c2c806df38024a2693679fa2ed760004,
+          type: 2}
+        _expectedSignalName: next_quest
+        _timeoutSeconds: 300
+        _timeoutOutcome: 0
+    - rid: 109
+      type: {class: QuestNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _completionBindingIds:
+        - hellofriend.say-goodbye
+        _timeoutSeconds: 300
+        _voicePrompt:
+    - rid: 110
+      type: {class: ParallelNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _branches:
+        - _branchId: nam_leaves
+          _childNodeId: nam_leaves
+        - _branchId: teacher_conclusion
+          _childNodeId: teacher_conclusion
+        _gateNodeId: closing_gate
+        _joinPolicy: 0
+    - rid: 111
+      type: {class: GateNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _parallelNodeId: closing_parallel
+        _completedBranchIds:
+        - nam_leaves
+        - teacher_conclusion
+        _mode: 0
+    - rid: 112
+      type: {class: CheckpointNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _checkpointId: hellofriend.complete
+        _emitTelemetry: 1
+        _resumeCompatibilityKey: hellofriend.complete
+    - rid: 113
+      type: {class: TimelineNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _timelineAsset: {fileID: 11400000, guid: c2c806df38024a2693679fa2ed760005,
+          type: 2}
+        _expectedSignalName: next_quest
+        _timeoutSeconds: 300
+        _timeoutOutcome: 1
+    - rid: 114
+      type: {class: DialogueNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _sequenceId: teacher_conclusion
+        _text: "Con v\u1EEBa l\xE0m quen v\u1EDBi b\u1EA1n Nam... B\xE0i h\u1ECDc
+          h\xF4m nay k\u1EBFt th\xFAc r\u1ED3i, con gi\u1ECFi l\u1EAFm \u0111\xF3."
+        _npcBindingId: teacher-npc
+        _blocking: 1
+        _timeoutSeconds: 20
+    - rid: 115
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: success
+    - rid: 116
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: skipped
+    - rid: 117
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: timeout

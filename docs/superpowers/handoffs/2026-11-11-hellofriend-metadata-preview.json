@@ -1,0 +1,100 @@
+{
+  "mode": "dry-run",
+  "document": "lessons/Greet_1",
+  "changed": true,
+  "before": {
+    "scene_name": "HelloFriend",
+    "type": "practical",
+    "quests": [
+      {
+        "title": "Đi lại gần bạn",
+        "default_phrases": [
+          "Con hãy tiến lại gần bạn mới đi nào.",
+          "Đi lại gần bạn nào con."
+        ],
+        "binding_id": "greet-1.i-lai-gan-ban",
+        "goal": "Đi lại gần bạn"
+      },
+      {
+        "title": "Vẫy tay chào",
+        "default_phrases": [
+          "Hãy vẫy tay chào bạn nhé con.",
+          "Vẫy tay nào con."
+        ],
+        "binding_id": "greet-1.vay-tay-chao",
+        "goal": "Vẫy tay chào"
+      },
+      {
+        "title": "Nói xin chào",
+        "default_phrases": [
+          "Con hãy nói xin chào bạn đi.",
+          "Chào bạn đi con."
+        ],
+        "binding_id": "greet-1.noi-xin-chao",
+        "goal": "Nói xin chào"
+      },
+      {
+        "title": "Hỏi tên bạn",
+        "default_phrases": [
+          "Con thử hỏi tên bạn là gì đi con.",
+          "Hỏi tên của bạn đi con."
+        ],
+        "binding_id": "greet-1.hoi-ten-ban",
+        "goal": "Hỏi tên bạn"
+      },
+      {
+        "title": "Bắt tay bạn",
+        "default_phrases": [
+          "Con hãy bắt tay bạn thật thân thiện nào.",
+          "Bắt tay bạn đi con."
+        ],
+        "binding_id": "greet-1.bat-tay-ban",
+        "goal": "Bắt tay bạn"
+      }
+    ]
+  },
+  "patch": {
+    "scene_name": "HelloFriend-V2",
+    "type": "practical",
+    "voice_schema_version": 2,
+    "quests": [
+      {
+        "binding_id": "hellofriend.say-hello",
+        "title": "Chào bạn Nam",
+        "goal": "Trẻ nói lời chào trực tiếp với bạn Nam.",
+        "default_phrases": [
+          "Con hãy chào bạn Nam nhé.",
+          "Con có thể nói: Chào bạn Nam."
+        ]
+      },
+      {
+        "binding_id": "hellofriend.say-name",
+        "title": "Giới thiệu tên",
+        "goal": "Trẻ nói tên của mình với bạn Nam để làm quen.",
+        "default_phrases": [
+          "Con hãy nói cho bạn Nam biết tên của con nhé.",
+          "Con có thể nói: Mình tên là, rồi nói tên của con."
+        ]
+      },
+      {
+        "binding_id": "hellofriend.say-age",
+        "title": "Giới thiệu tuổi",
+        "goal": "Trẻ nói tuổi của mình với bạn Nam.",
+        "default_phrases": [
+          "Con hãy nói cho bạn Nam biết con mấy tuổi nhé.",
+          "Con có thể nói: Mình, rồi nói số tuổi của con."
+        ]
+      },
+      {
+        "binding_id": "hellofriend.say-goodbye",
+        "title": "Tạm biệt bạn Nam",
+        "goal": "Trẻ nói lời tạm biệt trực tiếp với bạn Nam.",
+        "default_phrases": [
+          "Con hãy nói lời tạm biệt bạn Nam nhé.",
+          "Con có thể nói: Tạm biệt bạn Nam."
+        ]
+      }
+    ],
+    "voice_revision": 1
+  }
+}

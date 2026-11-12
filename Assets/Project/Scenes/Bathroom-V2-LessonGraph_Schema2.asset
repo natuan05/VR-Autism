@@ -203,7 +203,6 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - washing-hand.wet-hands.hold
-        - washing-hand.wet-hands
         _timeoutSeconds: 20
         _voicePrompt: Wet your hands under the water.
     - rid: 1003

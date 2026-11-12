@@ -339,7 +339,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 652237926}
-  - {fileID: 192978528}
   - {fileID: 1111842967}
   - {fileID: 1586549351}
   - {fileID: 522769744}
@@ -347,64 +346,6 @@ Transform:
   - {fileID: 1674571971}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &192978527
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 192978528}
-  - component: {fileID: 192978529}
-  m_Layer: 8
-  m_Name: Voice-WetHands
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &192978528
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 192978527}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 125198165}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &192978529
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 192978527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 041822a2bc04f7e4a80d3096a0567b4e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::VRAutism.Gameplay.LessonGraphV2.Questing.Sources.VoiceQuestSourceV2
-  _bindingId: washing-hand.wet-hands
-  _visualHintIndicator: {fileID: 0}
-  _hintBubbleAnchor: {fileID: 0}
-  _hintProgressAnchor: {fileID: 0}
-  _hintClip: {fileID: 0}
-  _reminderCycleSeconds: 0
-  _onLessonActivated:
-    m_PersistentCalls:
-      m_Calls: []
-  _onLessonCompleted:
-    m_PersistentCalls:
-      m_Calls: []
-  _npcBindingId: teacher-npc
-  _transport: {fileID: 1900500010}
 --- !u!1 &264301592
 GameObject:
   m_ObjectHideFlags: 0
@@ -7938,7 +7879,7 @@ MonoBehaviour:
   - _bindingId: washing-hand.turn-on-water.touch
     _source: {fileID: 652237928}
   - _bindingId: washing-hand.wet-hands
-    _source: {fileID: 192978529}
+    _source: {fileID: 0}
   - _bindingId: washing-hand.wet-hands.hold
     _source: {fileID: 1111842969}
   - _bindingId: washing-hand.dispense-soap.touch

@@ -65,6 +65,35 @@ def context(room):
 
 
 @pytest.mark.asyncio
+async def test_entrypoint_logs_safe_snapshot_failure_with_session_and_timing(
+    session, monkeypatch, caplog
+):
+    room = Room(
+        participant("vr_1234", metadata=json.dumps({"tts_cache_schema_version": 1}))
+    )
+    room.disconnect = AsyncMock()
+    client = MagicMock()
+    client.get_session_scope.side_effect = agent_v2.CacheServiceError(
+        "session snapshot unavailable http_status=403 backend_code=SESSION_NOT_ACTIVE"
+    )
+    monkeypatch.setattr(agent_v2, "TtsCacheClientV1", lambda: client)
+
+    await agent_v2.entrypoint(context(room))
+
+    assert "session=voice-test-room" in caplog.text
+    assert "stage=session_snapshot" in caplog.text
+    assert "elapsed_ms=" in caplog.text
+    assert "http_status=403 backend_code=SESSION_NOT_ACTIVE" in caplog.text
+    session.start.assert_not_awaited()
+    room.disconnect.assert_awaited_once()
+    packets = [
+        json.loads(call.args[0])
+        for call in room.local_participant.publish_data.call_args_list
+    ]
+    assert any(p.get("reason") == "tts_session_snapshot_unavailable" for p in packets)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "profile",
     [
