@@ -43208,14 +43208,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 8100000000000000001}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b0b97b38f2f1fd24185315141a6c6a56, type: 3}
+  m_Script: {fileID: 11500000, guid: 5e4d5882225a40039ba17adf0b6f83e7, type: 3}
   m_Name:
   m_EditorClassIdentifier:
   skinnedMeshRenderer: {fileID: 8100000000000000020}
   visemeToBlendTargets: 000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000000e000000
-  enableVisemeTestKeys: 0
-  visemeTestKeys: 600000000900000071000000770000006500000072000000740000007900000075000000690000006f000000700000005b0000005d0000005c000000
-  laughterKey: 301
   laughterBlendTarget: 15
   laughterThreshold: 0.5
   laughterMultiplier: 1.5

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using VRAutism.Core.Models;
 using VRAutism.Gameplay.LessonGraphV2.AudioCache;
 
@@ -106,7 +107,7 @@ namespace VRAutism.Core
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
             {
                 Application.Quit();
             }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace VRAutism.Player
 {
@@ -42,8 +43,25 @@ namespace VRAutism.Player
             _grounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, whatIsGround);
 
 
-            _horizontalInput = Input.GetAxisRaw("Horizontal");
-            _verticalInput = Input.GetAxisRaw("Vertical");
+            const float stickDeadZone = 0.19f; // Horizontal and Vertical in InputManager.asset.
+            var stick = Gamepad.current?.leftStick.ReadUnprocessedValue() ?? Vector2.zero;
+            _horizontalInput = Mathf.Abs(stick.x) > stickDeadZone ? stick.x : 0f;
+            _verticalInput = Mathf.Abs(stick.y) > stickDeadZone ? stick.y : 0f;
+
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                var right = keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed;
+                var left = keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed;
+                var forward = keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed;
+                var backward = keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed;
+
+                if (right != left)
+                    _horizontalInput = right ? 1f : -1f;
+                if (forward != backward)
+                    _verticalInput = forward ? 1f : -1f;
+            }
+
             SpeedControl();
 
 

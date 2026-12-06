@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine.InputSystem;
+#endif
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -284,12 +287,16 @@ namespace VRAutism.Cloud.RTDB
         private void Update()
         {
 #if UNITY_EDITOR
-            // Phím H = Visual Hint | V = Verbal Hint | S = Skip Quest | P = Pause | R = Resume
-            if (Input.GetKeyDown(KeyCode.H)) TriggerVisualHint();
-            if (Input.GetKeyDown(KeyCode.V)) TriggerVerbalHint();
-            if (Input.GetKeyDown(KeyCode.C)) TriggerSkipQuest();
-            if (Input.GetKeyDown(KeyCode.P)) TriggerPauseLesson();
-            if (Input.GetKeyDown(KeyCode.R)) TriggerResumeLesson();
+            // Phím H = Visual Hint | V = Verbal Hint | C = Skip Quest | P = Pause | R = Resume
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.hKey.wasPressedThisFrame) TriggerVisualHint();
+                if (keyboard.vKey.wasPressedThisFrame) TriggerVerbalHint();
+                if (keyboard.cKey.wasPressedThisFrame) TriggerSkipQuest();
+                if (keyboard.pKey.wasPressedThisFrame) TriggerPauseLesson();
+                if (keyboard.rKey.wasPressedThisFrame) TriggerResumeLesson();
+            }
 #endif
 
             // Tự động kích hoạt lắng nghe nếu SessionContext nạp trễ
