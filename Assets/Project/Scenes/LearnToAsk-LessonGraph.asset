@@ -35,6 +35,11 @@ MonoBehaviour:
     _position: {x: 0, y: 0}
     _config:
       rid: 4156067777334739041
+  - _id: teacher_invites_child_to_board
+    _nodeType: 1
+    _position: {x: 0, y: 0}
+    _config:
+      rid: 5702468026820722807
   - _id: move_to_position
     _nodeType: 0
     _position: {x: 0, y: 0}
@@ -67,20 +72,40 @@ MonoBehaviour:
       rid: 4156067777334739052
   _edges:
   - _fromNodeId: nam_introduce_timeline
-    _toNodeId: move_to_position
+    _toNodeId: teacher_invites_child_to_board
     _priority: 0
     _condition:
       rid: 4156067777334739055
   - _fromNodeId: nam_introduce_timeline
-    _toNodeId: move_to_position
+    _toNodeId: teacher_invites_child_to_board
     _priority: 0
     _condition:
       rid: 4156067777334739057
   - _fromNodeId: nam_introduce_timeline
-    _toNodeId: move_to_position
+    _toNodeId: teacher_invites_child_to_board
     _priority: 0
     _condition:
       rid: 4156067777334739058
+  - _fromNodeId: teacher_invites_child_to_board
+    _toNodeId: move_to_position
+    _priority: 0
+    _condition:
+      rid: 5702468026820722808
+  - _fromNodeId: teacher_invites_child_to_board
+    _toNodeId: move_to_position
+    _priority: 0
+    _condition:
+      rid: 5702468026820722809
+  - _fromNodeId: teacher_invites_child_to_board
+    _toNodeId: move_to_position
+    _priority: 0
+    _condition:
+      rid: 5702468026820722810
+  - _fromNodeId: teacher_invites_child_to_board
+    _toNodeId: move_to_position
+    _priority: 0
+    _condition:
+      rid: 5702468026820722811
   - _fromNodeId: move_to_position
     _toNodeId: vq_hello
     _priority: 0
@@ -355,3 +380,32 @@ MonoBehaviour:
         asm: Assembly-CSharp}
       data:
         _requiredStatus: timeout
+    - rid: 5702468026820722807
+      type: {class: DialogueNodeConfig, ns: VRAutism.Gameplay.LessonGraphV2.Data.NodeConfigs,
+        asm: Assembly-CSharp}
+      data:
+        _sequenceId: teacher_invites_child_to_board
+        _text: "B\u00E2y gi\u1EDD \u0111\u1EBFn l\u01B0\u1EE3t con. C\u00F4 m\u1EDDi con l\u00EAn b\u1EA3ng gi\u1EDBi thi\u1EC7u v\u1EC1 b\u1EA3n th\u00E2n nh\u00E9."
+        _npcBindingId: teacher-npc
+        _blocking: 1
+        _timeoutSeconds: 20
+    - rid: 5702468026820722808
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: success
+    - rid: 5702468026820722809
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: skipped
+    - rid: 5702468026820722810
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: timeout
+    - rid: 5702468026820722811
+      type: {class: StatusCondition, ns: VRAutism.Gameplay.LessonGraphV2.Data.EdgeConditions,
+        asm: Assembly-CSharp}
+      data:
+        _requiredStatus: failed
