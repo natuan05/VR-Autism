@@ -1,9 +1,13 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using LiveKit;
 using LiveKit.Proto;
 using NUnit.Framework;
@@ -15,6 +19,91 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache.Tests
 {
     public sealed class TtsUnityCacheIntegrationV1Tests
     {
+        [UnityTest]
+        public IEnumerator CloudHitDownload_RetriesTimeoutBeyondOldLookupDeadline()
+        {
+            using (var oldLookup = new CancellationTokenSource(10))
+            {
+                var calls = 0;
+                var task = DownloadCloudHit(async (token, budget) =>
+                {
+                    if (++calls == 1) await Task.Delay(Timeout.Infinite, token);
+                    await Task.Delay(30, token);
+                    return new byte[] { 7 };
+                }, Stopwatch.StartNew(), CancellationToken.None, 1000, 30);
+                yield return CompleteCloudHitDownload(task);
+                CollectionAssert.AreEqual(new byte[] { 7 }, task.GetAwaiter().GetResult());
+                Assert.AreEqual(2, calls);
+                Assert.IsTrue(oldLookup.IsCancellationRequested,
+                    "A confirmed hit must survive the earlier lookup deadline.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CloudHitDownload_CancellationAndInvalidDataDoNotRetry()
+        {
+            using (var caller = new CancellationTokenSource(30))
+            {
+                var calls = 0;
+                var cancelled = DownloadCloudHit(async (token, budget) =>
+                {
+                    calls++;
+                    await Task.Delay(Timeout.Infinite, token);
+                    return new byte[] { 8 };
+                }, Stopwatch.StartNew(), caller.Token, 1000, 500);
+                yield return CompleteCloudHitDownload(cancelled);
+                Assert.Catch<OperationCanceledException>(() => cancelled.GetAwaiter().GetResult());
+                Assert.AreEqual(1, calls, "An ended node/session must not start another download.");
+            }
+
+            var invalidCalls = 0;
+            var invalid = DownloadCloudHit((token, budget) =>
+            {
+                invalidCalls++;
+                return Task.FromException<byte[]>(new CacheValidationException("invalid or oversized artifact"));
+            }, Stopwatch.StartNew(), CancellationToken.None, 1000, 500);
+            yield return CompleteCloudHitDownload(invalid);
+            Assert.Throws<CacheValidationException>(() => invalid.GetAwaiter().GetResult());
+            Assert.AreEqual(1, invalidCalls);
+        }
+
+        [UnityTest]
+        public IEnumerator CloudHitDownload_TwoAttemptsShareOneDownloadDeadline()
+        {
+            var calls = 0;
+            var deadline = Stopwatch.StartNew();
+            var task = DownloadCloudHit(async (token, budget) =>
+            {
+                calls++;
+                await Task.Delay(Timeout.Infinite, token);
+                return new byte[] { 9 };
+            }, deadline, CancellationToken.None, 120, 30);
+            yield return CompleteCloudHitDownload(task);
+            Assert.IsTrue(task.IsCanceled || task.IsFaulted, "No late audio may escape the deadline.");
+            Assert.AreEqual(2, calls);
+            Assert.Less(deadline.ElapsedMilliseconds, 3000, "Retry must not restart the total budget.");
+            // Observe the expected terminal failure; the coroutine itself remains bounded.
+            try { task.GetAwaiter().GetResult(); }
+            catch (OperationCanceledException) { }
+            catch (TimeoutException) { }
+        }
+
+        private static Task<byte[]> DownloadCloudHit(Func<CancellationToken, int, Task<byte[]>> download,
+            Stopwatch deadline, CancellationToken token, int budgetMs, int firstAttemptMs)
+        {
+            var method = typeof(TtsAudioResolverV1).GetMethod("DownloadCloudHitAsync",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.NotNull(method);
+            return (Task<byte[]>)method.Invoke(null,
+                new object[] { download, deadline, token, budgetMs, firstAttemptMs, 0 });
+        }
+
+        private static IEnumerator CompleteCloudHitDownload(Task task)
+        {
+            for (var frame = 0; frame < 300 && !task.IsCompleted; frame++) yield return null;
+            Assert.IsTrue(task.IsCompleted, "Cloud hit download did not settle within 300 Editor frames.");
+        }
+
         [Test]
         public void OnlyCurrentAuthenticatedHelloSignalsVoiceReplayReadiness()
         {

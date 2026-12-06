@@ -1,6 +1,7 @@
 ﻿using System;
 using VRAutism.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace VRAutism.Entities
@@ -17,7 +18,7 @@ namespace VRAutism.Entities
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.E))
+            if (Keyboard.current?.eKey.wasPressedThisFrame == true)
             {
                 if (!turnOn)
                 {

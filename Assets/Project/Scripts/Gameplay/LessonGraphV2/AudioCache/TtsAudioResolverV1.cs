@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,10 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
     /// <summary>Resolves fixed utterances from local/remote cache before selecting LiveKit streaming once.</summary>
     public sealed class TtsAudioResolverV1 : ITtsAudioCacheWarmerV1
     {
+        internal const int CloudHitDownloadBudgetMs = 10000;
+        internal const int CloudHitFirstAttemptMs = 4000;
+        internal const int CloudHitRetryDelayMs = 150;
+
         private readonly TtsLocalCacheV1 _cache;
         private readonly TtsCacheBackendClientV1 _backend;
         private readonly SessionTtsSnapshotV1 _snapshot;
@@ -152,8 +157,8 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
                     Stopwatch deadline = null;
                     if (!_reconcileSucceeded)
                     {
-                        // If launch verification is still pending, its wait and all subsequent
-                        // local/remote preparation share one deadline for this utterance.
+                        // Launch verification and discovery share the configured lookup budget.
+                        // A confirmed cloud hit receives its own download deadline below.
                         deadline = StartDeadlineIfMissing(deadline, true);
                         using (var reconciliationBudget = CancellationTokenSource.CreateLinkedTokenSource(token))
                         {
@@ -187,29 +192,39 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
                     using (var remoteCts = CancellationTokenSource.CreateLinkedTokenSource(token))
                     {
                         remoteCts.CancelAfter(RemainingBudget(deadline, budgetMs));
-                    var gateAcquired = false;
-                    try
-                    {
-                        await _remoteWorkGate.WaitAsync(remoteCts.Token);
-                        gateAcquired = true;
-                        if (deadline.ElapsedMilliseconds >= budgetMs)
-                            return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.StreamRequired };
-                        var lookup = await _backend.LookupAsync(_sessionId, request.profile_id, request.key, remoteCts.Token,
-                            RemainingBudget(deadline, budgetMs));
-                        request.rejection_epoch = lookup.RejectionEpoch;
-                        if (!lookup.IsMiss && deadline.ElapsedMilliseconds < budgetMs)
+                        var gateAcquired = false;
+                        var cloudHit = false;
+                        try
                         {
+                            await _remoteWorkGate.WaitAsync(remoteCts.Token);
+                            gateAcquired = true;
+                            if (deadline.ElapsedMilliseconds >= budgetMs)
+                                return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.StreamRequired };
+                            var lookup = await _backend.LookupAsync(_sessionId, request.profile_id, request.key, remoteCts.Token,
+                                RemainingBudget(deadline, budgetMs));
+                            request.rejection_epoch = lookup.RejectionEpoch;
+                            if (lookup.IsMiss)
+                                return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.StreamRequired };
+
                             if (!string.Equals(lookup.Artifact.profile_id, request.profile_id, StringComparison.Ordinal) ||
                                 !string.Equals(lookup.Artifact.key, request.key, StringComparison.Ordinal))
                                 throw new CacheValidationException("Lookup returned a different cache identity.");
                             request.rejection_epoch = lookup.Artifact.rejection_epoch;
-                            var bytes = await _backend.DownloadAsync(lookup.ReadUrl, remoteCts.Token,
-                                RemainingBudget(deadline, budgetMs));
+                            cloudHit = true;
+                            token.ThrowIfCancellationRequested();
+                            var downloadDeadline = Stopwatch.StartNew();
+                            UnityEngine.Debug.Log($"[TTS Audio] source=CLOUD_CACHE event=HIT lookup_elapsed_ms={deadline.ElapsedMilliseconds} lookup_budget_ms={budgetMs} download_budget_ms={CloudHitDownloadBudgetMs}");
+                            // Do not inherit the short lookup timer: a hit is already known to exist.
+                            // Parent/lifetime cancellation still interrupts every download attempt.
+                            var bytes = await DownloadCloudHitAsync(
+                                (downloadToken, timeoutMs) => _backend.DownloadAsync(lookup.ReadUrl, downloadToken, timeoutMs),
+                                downloadDeadline, token);
+                            token.ThrowIfCancellationRequested();
                             var metadata = TtsWavValidatorV1.Validate(bytes);
                             if (metadata.byte_size != lookup.Artifact.byte_size || metadata.sample_count != lookup.Artifact.sample_count ||
                                 !string.Equals(metadata.sha256, lookup.Artifact.sha256, StringComparison.Ordinal))
                                 throw new CacheValidationException("Downloaded artifact metadata mismatch.");
-                            if (deadline.ElapsedMilliseconds <= budgetMs)
+                            if (downloadDeadline.ElapsedMilliseconds <= CloudHitDownloadBudgetMs)
                             {
                                 var reservation = _cache.Reserve(bytes.Length + 2048);
                                 if (reservation != null)
@@ -217,16 +232,28 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
                                     using (reservation) _cache.StoreValidated(lookup.Artifact, bytes, metadata, reservation);
                                 }
                                 var remoteResolved = BuildResolved(lookup.Artifact, bytes, null);
-                                remoteResolved.SetRemoteDeadline(deadline, budgetMs);
-                                if (remoteResolved.IsWithinRemoteBudget) return remoteResolved;
+                                remoteResolved.SetRemoteDeadline(downloadDeadline, CloudHitDownloadBudgetMs);
+                                if (!token.IsCancellationRequested && remoteResolved.IsWithinRemoteBudget)
+                                {
+                                    UnityEngine.Debug.Log($"[TTS Audio] source=CLOUD_CACHE event=READY download_elapsed_ms={downloadDeadline.ElapsedMilliseconds}");
+                                    return remoteResolved;
+                                }
                                 remoteResolved.Dispose();
+                                token.ThrowIfCancellationRequested();
                             }
                         }
-                    }
-                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
-                    catch (OperationCanceledException) { return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.Cancelled }; }
-                    catch (Exception exception) { UnityEngine.Debug.LogWarning("TTS cache lookup missed: " + exception.Message); }
-                    finally { if (gateAcquired) _remoteWorkGate.Release(); }
+                        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                        {
+                            UnityEngine.Debug.LogWarning(cloudHit
+                                ? "TTS cloud cache download timed out after bounded retries; selecting streaming fallback."
+                                : "TTS cloud cache lookup timed out; selecting streaming fallback.");
+                        }
+                        catch (OperationCanceledException) { return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.Cancelled }; }
+                        catch (Exception exception)
+                        {
+                            UnityEngine.Debug.LogWarning((cloudHit ? "TTS cloud cache download failed: " : "TTS cache lookup missed: ") + exception.Message);
+                        }
+                        finally { if (gateAcquired) _remoteWorkGate.Release(); }
                     }
                     token.ThrowIfCancellationRequested();
                 }
@@ -241,6 +268,55 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
             {
                 return new ResolvedAudioV1 { Outcome = ResolvedAudioOutcomeV1.Failed, Reason = exception.Message };
             }
+        }
+
+        /// <summary>Downloads a confirmed hit without inheriting the discovery timer.</summary>
+        internal static async Task<byte[]> DownloadCloudHitAsync(
+            Func<CancellationToken, int, Task<byte[]>> download, Stopwatch deadline, CancellationToken cancellationToken,
+            int totalBudgetMs = CloudHitDownloadBudgetMs, int firstAttemptMs = CloudHitFirstAttemptMs,
+            int retryDelayMs = CloudHitRetryDelayMs)
+        {
+            if (download == null) throw new ArgumentNullException(nameof(download));
+            if (deadline == null) throw new ArgumentNullException(nameof(deadline));
+            if (totalBudgetMs <= 0 || firstAttemptMs <= 0 || retryDelayMs < 0)
+                throw new ArgumentOutOfRangeException(nameof(totalBudgetMs));
+
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var remaining = totalBudgetMs - (int)Math.Min(int.MaxValue, deadline.ElapsedMilliseconds);
+                if (remaining <= 0) throw new TimeoutException("Cloud cache download deadline exceeded.");
+                var attemptMs = attempt == 0 ? Math.Min(firstAttemptMs, remaining) : remaining;
+                using (var request = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                {
+                    request.CancelAfter(attemptMs);
+                    try
+                    {
+                        var bytes = await download(request.Token, attemptMs);
+                        cancellationToken.ThrowIfCancellationRequested();
+                        request.Token.ThrowIfCancellationRequested();
+                        if (deadline.ElapsedMilliseconds > totalBudgetMs)
+                            throw new TimeoutException("Cloud cache download deadline exceeded.");
+                        return bytes;
+                    }
+                    catch (Exception exception) when (attempt == 0 && !cancellationToken.IsCancellationRequested &&
+                        !(exception is InvalidDataException) &&
+                        (exception is OperationCanceledException || exception is TimeoutException ||
+                         exception is IOException || exception is InvalidOperationException) &&
+                        deadline.ElapsedMilliseconds < totalBudgetMs)
+                    {
+                        // The backend wraps HTTP/network failures in InvalidOperationException.
+                        // Invalid artifact/format/checksum errors are not retried here.
+                    }
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                var delayMs = Math.Min(retryDelayMs, Math.Max(0,
+                    totalBudgetMs - (int)Math.Min(int.MaxValue, deadline.ElapsedMilliseconds)));
+                if (delayMs > 0) await Task.Delay(delayMs, cancellationToken);
+            }
+
+            throw new TimeoutException("Cloud cache download attempts exhausted.");
         }
 
         /// <summary>Warms persistent storage from a current-boot READY hint without affecting playback ownership.</summary>

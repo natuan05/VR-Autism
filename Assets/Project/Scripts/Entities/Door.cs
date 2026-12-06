@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using VRAutism.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class Door : MonoBehaviour
 {
@@ -71,7 +72,7 @@ public class Door : MonoBehaviour
     {
         if (_canInteract)
         {
-            if (Input.GetKeyUp(KeyCode.E))
+            if (Keyboard.current?.eKey.wasReleasedThisFrame == true)
             {
                 if (_state == State.Close) Open();
                 else Close();

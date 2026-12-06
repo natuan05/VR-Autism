@@ -290,27 +290,70 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
             return LiveKitService.Instance != null && LiveKitService.Instance.TryGetNpcAudioRoute(npcBindingId, out source) && source != null;
         }
 
-        private void SelectStream(Owner owner)
+        private async void SelectStream(Owner owner)
         {
+            var retryReason = "agent_not_ready";
+            var cancellation = owner.Cancellation.Token;
+            try
+            {
+                var selected = await TrySelectStreamWithRetryAsync(
+                    () => TrySelectStreamNow(owner, out retryReason),
+                    () => IsCurrent(owner), cancellation,
+                    retry => Debug.Log($"[TTS Audio] event=AGENT_STREAM_RETRY session={owner.Request.invocation.session_id} invocation={owner.Request.invocation.invocation_id} retry={retry}/3 delay_ms=3000 reason={retryReason}"));
+                if (!selected && IsCurrent(owner))
+                {
+                    Debug.LogWarning($"[TTS Audio] event=AGENT_STREAM_RETRY_EXHAUSTED session={owner.Request.invocation.session_id} invocation={owner.Request.invocation.invocation_id} retries=3 reason={retryReason}");
+                    Finish(owner, "SKIPPED", "AUDIO_UNAVAILABLE");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                if (IsCurrent(owner)) Finish(owner, "CANCELLED", "cancelled");
+            }
+            catch (Exception exception)
+            {
+                if (IsCurrent(owner)) Finish(owner, "FAILED", exception.Message);
+            }
+        }
+
+        // Retry only selection before a request is sent. Replaying an already sent
+        // utterance after a later failure could produce duplicate speech.
+        internal static async Task<bool> TrySelectStreamWithRetryAsync(Func<bool> trySelect,
+            Func<bool> isCurrent, CancellationToken cancellation, Action<int> onRetry,
+            Func<int, CancellationToken, Task> delay = null)
+        {
+            for (var attempt = 0; attempt <= 3; attempt++)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (!isCurrent()) return false;
+                if (trySelect()) return true;
+                if (attempt == 3) return false;
+                onRetry?.Invoke(attempt + 1);
+                if (delay == null) await Task.Delay(3000, cancellation);
+                else await delay(3000, cancellation);
+            }
+            return false;
+        }
+
+        private bool TrySelectStreamNow(Owner owner, out string reason)
+        {
+            reason = "agent_not_ready";
             if (_client == null || !_client.IsConnectedV2 || _participantClient == null ||
                 string.IsNullOrEmpty(_participantClient.CurrentAgentInstanceIdV1) ||
                 string.IsNullOrEmpty(_agentParticipantIdentity) ||
                 !_participantClient.IsCurrentAgentParticipantV1(_agentParticipantIdentity))
-            {
-                Finish(owner, "SKIPPED", "AUDIO_UNAVAILABLE");
-                return;
-            }
-            owner.Source = "stream";
-            owner.AgentInstanceId = _participantClient.CurrentAgentInstanceIdV1;
+                return false;
+            reason = "stream_route_unavailable";
             if (_router == null || !_router.SelectStream(owner.Request.invocation, owner.Request.owner_revision,
                     owner.Request.invocation.npc_binding_id))
-            {
-                Finish(owner, "SKIPPED", "AUDIO_UNAVAILABLE");
-                return;
-            }
+                return false;
+            owner.Source = "stream";
+            owner.AgentInstanceId = _participantClient.CurrentAgentInstanceIdV1;
             PublishActivity(owner, "stream_selected", "stream", "PENDING", string.Empty);
             PublishStreamRequest(owner);
             Debug.Log($"[TTS Audio] source=AGENT_LIVEKIT event=STREAM_REQUESTED npc={owner.Request.invocation.npc_binding_id} invocation={owner.Request.invocation.invocation_id} key={owner.Request.key}");
+            reason = string.Empty;
+            return true;
         }
 
         private void PublishStreamRequest(Owner owner)

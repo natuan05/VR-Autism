@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerCam : MonoBehaviour
 {
@@ -21,8 +22,10 @@ public class PlayerCam : MonoBehaviour
     // Update is called once per frame
     private void Update()
     {
-        float mouseX = Input.GetAxisRaw("Mouse X") * Time.deltaTime * sensX;
-        float mouseY = Input.GetAxisRaw("Mouse Y") * Time.deltaTime * sensY;
+        const float mouseAxisSensitivity = 0.1f; // Mouse X and Mouse Y in InputManager.asset.
+        var mouseDelta = Mouse.current?.delta.ReadValue() ?? Vector2.zero;
+        float mouseX = mouseDelta.x * mouseAxisSensitivity * Time.deltaTime * sensX;
+        float mouseY = mouseDelta.y * mouseAxisSensitivity * Time.deltaTime * sensY;
 
         _yRotation += mouseX;
         _xRotation -= mouseY;

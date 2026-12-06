@@ -1,5 +1,7 @@
 import base64
+import io
 import json
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -126,3 +128,41 @@ def test_publish_encodes_exact_profile_text_and_validates_returned_identity() ->
     )
     assert decode(request.get_header("X-tts-cache-text")).decode() == text
     assert request.get_header("X-tts-cache-key") == key
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (403, b'{"error":"SESSION_NOT_ACTIVE"}', "SESSION_NOT_ACTIVE"),
+        (401, b'{"error":"UNAUTHORIZED"}', "UNAUTHORIZED"),
+        (503, b'{"error":"SESSION_CONFIG_UNAVAILABLE"}', "SESSION_CONFIG_UNAVAILABLE"),
+        (502, b'{"error":"secret-token-private-child"}', "UNKNOWN"),
+        (500, b"private-provider-details", "UNKNOWN"),
+    ],
+)
+def test_session_http_failure_reports_only_status_and_allowlisted_code(
+    status, body, expected
+):
+    def opener(*_args, **_kwargs):
+        raise HTTPError(
+            "https://backend.example", status, "private-reason", {}, io.BytesIO(body)
+        )
+
+    client = TtsCacheClientV1("https://backend.example", "secret", opener=opener)
+    with pytest.raises(CacheServiceError) as failure:
+        client.get_session_scope("room-1", required=True)
+    message = str(failure.value)
+    assert f"http_status={status}" in message
+    assert f"backend_code={expected}" in message
+    assert "private" not in message
+    assert "secret-token" not in message
+
+
+def test_session_network_failure_identifies_transport_without_raw_details():
+    def opener(*_args, **_kwargs):
+        raise URLError("private-proxy-password")
+
+    client = TtsCacheClientV1("https://backend.example", "secret", opener=opener)
+    with pytest.raises(CacheServiceError, match="transport_error=URLError") as failure:
+        client.get_session_scope("room-1", required=True)
+    assert "private-proxy-password" not in str(failure.value)

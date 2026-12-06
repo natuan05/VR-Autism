@@ -24,6 +24,27 @@ class CacheServiceError(RuntimeError):
     """Backend failure; details are deliberately safe for agent logs."""
 
 
+def _session_http_failure(error: urllib.error.HTTPError) -> str:
+    # Never copy arbitrary response bodies, URLs or HTTP reason text into logs.
+    allowed_codes = {
+        "INVALID_INPUT",
+        "UNAUTHORIZED",
+        "SESSION_NOT_ACTIVE",
+        "SESSION_UNAVAILABLE",
+        "SESSION_CONFIG_UNAVAILABLE",
+        "LIVEKIT_AUTH_UNAVAILABLE",
+    }
+    code = "UNKNOWN"
+    try:
+        payload = json.loads(error.read(1024))
+        value = payload.get("error") if isinstance(payload, dict) else None
+        if isinstance(value, str) and value in allowed_codes:
+            code = value
+    except Exception:
+        pass
+    return f"http_status={error.code} backend_code={code}"
+
+
 @dataclass(frozen=True)
 class SessionScopeV1:
     session_id: str
@@ -120,12 +141,20 @@ class TtsCacheClientV1:
             if exc.code == 404:
                 if required:
                     raise CacheServiceError(
-                        "retained session snapshot is missing"
+                        "retained session snapshot is missing http_status=404"
                     ) from exc
                 return None
-            raise CacheServiceError("session snapshot unavailable") from exc
+            raise CacheServiceError(
+                f"session snapshot unavailable {_session_http_failure(exc)}"
+            ) from exc
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise CacheServiceError(
+                "session snapshot unavailable decode_error=INVALID_JSON"
+            ) from exc
         except Exception as exc:
-            raise CacheServiceError("session snapshot unavailable") from exc
+            raise CacheServiceError(
+                f"session snapshot unavailable transport_error={type(exc).__name__}"
+            ) from exc
         try:
             if not isinstance(payload, dict) or set(payload) != {
                 "session_id",
