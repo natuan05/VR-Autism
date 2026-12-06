@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -53,6 +54,34 @@ def test_session_scope_uses_trusted_bearer_and_retained_config() -> None:
     assert requests[0][0].get_header("Authorization") == "Bearer trusted-secret"
     assert "session_id=room-1" in requests[0][0].full_url
     assert requests[0][1] == 5.0
+
+
+def test_session_scope_loads_v2_config_with_v1_cache_identity() -> None:
+    fixture = json.loads(
+        (Path(__file__).parent / "fixtures/tts-cache-v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    raw_config = fixture["npc_config_v2"]
+    payload = {**_scope(), "config": raw_config}
+    client = TtsCacheClientV1(
+        "https://backend.example",
+        "trusted-secret",
+        opener=lambda *_args, **_kwargs: _Response(json.dumps(payload).encode()),
+    )
+
+    scope = client.get_session_scope("room-1", required=True)
+
+    assert scope is not None
+    profile = scope.config.profile_for_npc("teacher-npc")
+    key_vector = fixture["keys"][0]
+    assert scope.config.schema_version == 1
+    assert scope.config.remote_cache_wait_ms == raw_config["remote_cache_wait_ms"]
+    assert profile.to_dict() == key_vector["profile"]
+    assert compute_key(key_vector["text"], profile) == key_vector["key"]
+    assert artifact_path(profile.profile_id, key_vector["key"], 0) == (
+        f"tts-cache/v1/teacher-npc/{key_vector['key']}/r0.wav"
+    )
 
 
 def test_legacy_snapshot_404_returns_none_but_other_errors_fail_closed(

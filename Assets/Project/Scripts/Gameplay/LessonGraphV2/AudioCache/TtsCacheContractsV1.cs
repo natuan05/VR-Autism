@@ -205,8 +205,10 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
         public static SessionTtsConfigV1 ParseTtsConfig(string json)
         {
             var value = ParseObject(json);
+            if (ReadInteger(value["schema_version"], 1, 2) == 2)
+                NormalizeNpcTtsConfig(value);
+
             RequireExactFields(value, "schema_version", "remote_cache_wait_ms", "profiles", "npc_profiles");
-            ReadInteger(value["schema_version"], 1, 1);
             ReadInteger(value["remote_cache_wait_ms"], 0, 10000);
             Require(value["profiles"].Type == JTokenType.Array && value["npc_profiles"].Type == JTokenType.Array,
                 "profile arrays required");
@@ -228,6 +230,32 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache
                 Require(npcIds.Add(ValidateText(mapping.npc_binding_id)) &&
                         profileIds.Contains(ValidateText(mapping.profile_id)), "duplicate or unknown mapping");
             return config;
+        }
+
+        static void NormalizeNpcTtsConfig(JObject value)
+        {
+            RequireExactFields(value, "schema_version", "remote_cache_wait_ms", "profiles");
+            Require(value["profiles"].Type == JTokenType.Array, "profile array required");
+
+            var profiles = new JArray();
+            var mappings = new JArray();
+            foreach (var token in (JArray)value["profiles"])
+            {
+                var npc = token as JObject;
+                Require(npc != null && npc.Property("profile_id") == null, "fields do not match contract");
+                var id = ReadString(npc, "npc_binding_id");
+                var match = ProfileId.Match(id);
+                Require(match.Success && match.Length == id.Length, "unsafe NPC binding ID");
+
+                var profile = WithoutFields(npc, "npc_binding_id");
+                profile.Add("profile_id", id);
+                profiles.Add(profile);
+                mappings.Add(new JObject { ["npc_binding_id"] = id, ["profile_id"] = id });
+            }
+
+            value["schema_version"] = 1;
+            value["profiles"] = profiles;
+            value["npc_profiles"] = mappings;
         }
 
         public static string ComputeTtsCacheKey(string finalText, TtsProfileV1 profile)

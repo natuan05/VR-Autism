@@ -18,6 +18,92 @@ namespace VRAutism.Gameplay.LessonGraphV2.AudioCache.Tests
         }
 
         [Test]
+        public void LoadsCanonicalNpcConfigFromSessionSnapshotWithUnchangedTeacherKey()
+        {
+            var fixture = TtsCacheKeyV1Tests.Fixture();
+            var goldenTeacher = fixture["keys"][0];
+            var response = new JObject
+            {
+                ["session_id"] = "session",
+                ["pin"] = "123456",
+                ["child_id"] = "child",
+                ["lesson_id"] = "lesson",
+                ["host_id"] = "host",
+                ["config"] = fixture["npc_config_v2"]
+            };
+
+            var snapshot = SessionTtsSnapshotV1.Parse(response.ToString(), "session");
+            var config = snapshot.Config;
+
+            Assert.AreEqual(1, config.schema_version);
+            Assert.AreEqual(1500, config.remote_cache_wait_ms);
+            Assert.AreEqual(2, config.profiles.Length);
+            Assert.AreEqual(2, config.npc_profiles.Length);
+            Assert.AreEqual("teacher-npc", config.npc_profiles[0].npc_binding_id);
+            Assert.AreEqual("teacher-npc", config.npc_profiles[0].profile_id);
+            Assert.AreEqual("peer-npc", config.npc_profiles[1].npc_binding_id);
+            Assert.AreEqual("peer-npc", config.npc_profiles[1].profile_id);
+            Assert.AreEqual("peer-npc", config.profiles[1].profile_id);
+            Assert.AreEqual((string)goldenTeacher["key"],
+                TtsCacheKeyV1.Compute((string)goldenTeacher["text"], config.profiles[0]));
+        }
+
+        [Test]
+        public void KeepsLegacyAliasesThatShareAProfile()
+        {
+            var legacy = TtsCacheContractsV1.DefaultTtsConfig();
+            legacy.npc_profiles = new[]
+            {
+                new NpcProfileV1 { npc_binding_id = "teacher-alias", profile_id = "teacher-npc" },
+                new NpcProfileV1 { npc_binding_id = "second-alias", profile_id = "teacher-npc" }
+            };
+
+            var config = TtsCacheContractsV1.ParseTtsConfig(JsonUtility.ToJson(legacy));
+
+            Assert.AreEqual("teacher-alias", config.npc_profiles[0].npc_binding_id);
+            Assert.AreEqual("teacher-npc", config.npc_profiles[0].profile_id);
+            Assert.AreEqual("second-alias", config.npc_profiles[1].npc_binding_id);
+            Assert.AreEqual("teacher-npc", config.npc_profiles[1].profile_id);
+        }
+
+        [Test]
+        public void RejectsDuplicateCanonicalNpcIds()
+        {
+            var config = TtsCacheKeyV1Tests.Fixture()["npc_config_v2"];
+            var profiles = (JArray)config["profiles"];
+            profiles[1]["npc_binding_id"] = (string)profiles[0]["npc_binding_id"];
+
+            Assert.Throws<CacheValidationException>(() => TtsCacheContractsV1.ParseTtsConfig(config.ToString()));
+        }
+
+        [TestCase("npc_profiles", false)]
+        [TestCase("unexpected", false)]
+        [TestCase("profile_id", true)]
+        [TestCase("unexpected", true)]
+        public void RejectsMixedAndUnknownCanonicalConfigFields(string field, bool inProfile)
+        {
+            var config = TtsCacheKeyV1Tests.Fixture()["npc_config_v2"];
+            var target = inProfile ? config["profiles"][0] : config;
+            target[field] = "unexpected";
+
+            Assert.Throws<CacheValidationException>(() => TtsCacheContractsV1.ParseTtsConfig(config.ToString()));
+        }
+
+        [TestCase("npc_binding_id", "null")]
+        [TestCase("npc_binding_id", "\"Teacher_NPC\"")]
+        [TestCase("npc_binding_id", "\"teacher-npc\\n\"")]
+        [TestCase("speaking_rate", "\"1\"")]
+        [TestCase("speaking_rate", "0.1234567")]
+        [TestCase("sample_rate", "22050")]
+        public void RejectsInvalidCanonicalNpcProfileFields(string field, string invalidValue)
+        {
+            var config = TtsCacheKeyV1Tests.Fixture()["npc_config_v2"];
+            config["profiles"][0][field] = JToken.Parse(invalidValue);
+
+            Assert.Throws<CacheValidationException>(() => TtsCacheContractsV1.ParseTtsConfig(config.ToString()));
+        }
+
+        [Test]
         public void ArtifactPathUsesEpochAndRejectsUnsafeComponents()
         {
             var key = new string('a', 64);

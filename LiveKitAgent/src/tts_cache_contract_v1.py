@@ -172,7 +172,38 @@ def parse_profile(data: Any) -> TtsProfileV1:
     return TtsProfileV1(**data)
 
 
+def _normalize_config_v2(data: dict[str, Any]) -> dict[str, Any]:
+    data = _exact(data, {"schema_version", "remote_cache_wait_ms", "profiles"})
+    if not isinstance(data["profiles"], list):
+        raise CacheValidationError("profile arrays required")
+
+    profiles = []
+    mappings = []
+    fields = (PROFILE_FIELDS - {"profile_id"}) | {"npc_binding_id"}
+    for raw_profile in data["profiles"]:
+        profile = _exact(raw_profile, fields).copy()
+        npc_binding_id = profile.pop("npc_binding_id")
+        profile["profile_id"] = npc_binding_id
+        profiles.append(profile)
+        mappings.append(
+            {"npc_binding_id": npc_binding_id, "profile_id": npc_binding_id}
+        )
+    return {
+        "schema_version": 1,
+        "remote_cache_wait_ms": data["remote_cache_wait_ms"],
+        "profiles": profiles,
+        "npc_profiles": mappings,
+    }
+
+
 def parse_config(data: Any) -> SessionTtsConfigV1:
+    """Read both session schemas using the existing V1 cache identity."""
+    if (
+        isinstance(data, dict)
+        and type(data.get("schema_version")) is int
+        and data["schema_version"] == 2
+    ):
+        data = _normalize_config_v2(data)
     data = _exact(
         data, {"schema_version", "remote_cache_wait_ms", "profiles", "npc_profiles"}
     )

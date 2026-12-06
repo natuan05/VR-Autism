@@ -1,5 +1,35 @@
 {
   "schema_version": 1,
+  "npc_config_v2": {
+    "schema_version": 2,
+    "remote_cache_wait_ms": 1500,
+    "profiles": [
+      {
+        "npc_binding_id": "teacher-npc",
+        "provider": "google-cloud-tts",
+        "model": "chirp_3",
+        "language": "vi-VN",
+        "voice_name": "vi-VN-Chirp3-HD-Aoede",
+        "speaking_rate": 1,
+        "provider_encoding": "OGG_OPUS",
+        "sample_rate": 24000,
+        "channels": 1,
+        "audio_format": "wav-pcm16-v1"
+      },
+      {
+        "npc_binding_id": "peer-npc",
+        "provider": "google-cloud-tts",
+        "model": "chirp_3",
+        "language": "vi-VN",
+        "voice_name": "vi-VN-Chirp3-HD-Puck",
+        "speaking_rate": 1,
+        "provider_encoding": "OGG_OPUS",
+        "sample_rate": 24000,
+        "channels": 1,
+        "audio_format": "wav-pcm16-v1"
+      }
+    ]
+  },
   "keys": [
     {
       "text": "Xin chào.",
@@ -144,6 +174,22 @@
         "audio_format": "wav-pcm16-v1"
       },
       "key": "12fe3796896840e2c662285b25dd7e016e38d11dab41daf8b9a714789e088d46"
+    },
+    {
+      "text": "Xin chào.",
+      "profile": {
+        "profile_id": "peer-npc",
+        "provider": "google-cloud-tts",
+        "model": "chirp_3",
+        "language": "vi-VN",
+        "voice_name": "vi-VN-Chirp3-HD-Puck",
+        "speaking_rate": 1,
+        "provider_encoding": "OGG_OPUS",
+        "sample_rate": 24000,
+        "channels": 1,
+        "audio_format": "wav-pcm16-v1"
+      },
+      "key": "ac54b42194940d22e312e870ce499cea96ee38007eab8801eff3724f06334479"
     }
   ],
   "valid_packets": [
