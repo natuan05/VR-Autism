@@ -260,6 +260,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - hellofriend.say-hello
+        - hellofriend.say-hello.button
         _timeoutSeconds: 300
         _voicePrompt:
     - rid: 104
@@ -277,6 +278,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - hellofriend.say-name
+        - hellofriend.say-name.button
         _timeoutSeconds: 300
         _voicePrompt:
     - rid: 106
@@ -294,6 +296,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - hellofriend.say-age
+        - hellofriend.say-age.button
         _timeoutSeconds: 300
         _voicePrompt:
     - rid: 108
@@ -311,6 +314,7 @@ MonoBehaviour:
       data:
         _completionBindingIds:
         - hellofriend.say-goodbye
+        - hellofriend.say-goodbye.button
         _timeoutSeconds: 300
         _voicePrompt:
     - rid: 110
