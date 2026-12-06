@@ -1,0 +1,57 @@
+# syntax=docker/dockerfile:1
+
+# Lean Cloud Run image for the roomless TTS preview service (tts_preview_service_v2.py).
+# Excludes Silero model downloads, dev dependencies, and secret files.
+ARG PYTHON_VERSION=3.13
+FROM ghcr.io/astral-sh/uv:python${PYTHON_VERSION}-bookworm-slim AS base
+
+ENV PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_NO_DEV=1
+
+# --- Build stage ---
+FROM base AS build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    python3-dev \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
+
+# Copy only the four modules required by the roomless TTS preview service.
+COPY src/tts_cache_contract_v1.py \
+     src/tts_capture_v2.py \
+     src/tts_generation_v2.py \
+     src/tts_preview_service_v2.py \
+     ./src/
+
+# --- Production stage ---
+FROM base
+
+ARG UID=10001
+RUN adduser \
+    --disabled-password \
+    --gecos "" \
+    --home "/app" \
+    --shell "/sbin/nologin" \
+    --uid "${UID}" \
+    appuser
+
+COPY --from=build --chown=appuser:appuser /app /app
+
+WORKDIR /app
+USER appuser
+
+ENV PYTHONPATH=/app/src \
+    TTS_PREVIEW_HOST=0.0.0.0 \
+    PORT=8080
+
+EXPOSE 8080
+
+CMD ["/app/.venv/bin/python", "/app/src/tts_preview_service_v2.py"]
+

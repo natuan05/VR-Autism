@@ -34,6 +34,17 @@ coverage/
 .env
 .env.*
 
+# Credentials and local artifacts
+service-account.json
+*service-account*.json
+*.pem
+*.key
+output_tts.*
+*.ogg
+*.wav
+*.mp3
+test_tts.py
+
 # VCS, editor, OS
 .git
 .gitignore
