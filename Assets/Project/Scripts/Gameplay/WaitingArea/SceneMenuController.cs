@@ -311,6 +311,7 @@ namespace VRAutism.Gameplay.WaitingArea{
                     sessionContext.ChildId = childId;
                     sessionContext.LessonId = lessonId;
                     sessionContext.HostId = hostId ?? string.Empty;
+                    sessionContext.RecordSession = _subscribedPairingManager != null && _subscribedPairingManager.CurrentRecordSession;
                     sessionContext.LiveKitToken = livekitToken ?? string.Empty;
                     sessionContext.LessonName = lessonName;
                     sessionContext.LevelName = levelName;

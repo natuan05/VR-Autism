@@ -38,6 +38,7 @@ namespace VRAutism.Core
         
         // --- Thông tin expert điều khiển ---
         public string HostId { get; set; } = "";
+        public bool RecordSession { get; set; } = false;
 
         // --- Cấu hình an toàn âm thanh ---
         private float _maxVolume = 0.5f;
@@ -84,6 +85,7 @@ namespace VRAutism.Core
             LevelIndex = 0;
             LessonType = "";
             HostId = "";
+            RecordSession = false;
             TtsCacheBackendUrl = string.Empty;
             TtsCacheSnapshot = null;
             CurrentParams = LessonParameters.GetDefault();

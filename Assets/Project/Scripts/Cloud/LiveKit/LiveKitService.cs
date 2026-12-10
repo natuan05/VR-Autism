@@ -85,6 +85,7 @@ namespace VRAutism.Cloud.LiveKit
         private LiveKitLifecycleCoordinator _lifecycleCoordinator;
 
         private LiveKitMicrophonePublisher _microphonePublisher;
+        private LiveKitGameAudioPublisher _gameAudioPublisher;
         private readonly LiveKitNpcAudioRouter _audioRouter = new LiveKitNpcAudioRouter();
         private LiveKitDataPacketTransport _dataPacketTransport;
         private LiveKitPovVideoPublisher _povPublisher;
@@ -137,6 +138,8 @@ namespace VRAutism.Cloud.LiveKit
             _microphonePublisher = new LiveKitMicrophonePublisher(
                 new LiveKitMicrophonePublicationFactory(),
                 transform);
+            _gameAudioPublisher = new LiveKitGameAudioPublisher(
+                new LiveKitGameAudioPublicationFactory());
             _povPublisher = new LiveKitPovVideoPublisher(
                 new LiveKitPovPublicationFactory(this),
                 this,
@@ -148,7 +151,11 @@ namespace VRAutism.Cloud.LiveKit
                 _roomConnection,
                 _mainThreadExecutor,
                 () => _povPublisher?.Disable(),
-                () => _microphonePublisher?.Stop(),
+                () =>
+                {
+                    _microphonePublisher?.Stop();
+                    _gameAudioPublisher?.Stop();
+                },
                 () => _audioRouter.Reset());
             _dataPacketTransport = new LiveKitDataPacketTransport(() => _lifecycleCoordinator.CurrentHandle);
             _dataPacketTransport.DataReceivedV2 += RelayDataReceivedV2;
@@ -234,6 +241,25 @@ namespace VRAutism.Cloud.LiveKit
         {
             if (!EnsureMainThread(nameof(DisablePOVCamera))) return;
             _povPublisher?.Disable();
+        }
+
+        public void EnableGameAudioRecording(AudioListener audioListener = null)
+        {
+            if (!EnsureMainThread(nameof(EnableGameAudioRecording))) return;
+            Observe(
+                _gameAudioPublisher.EnableAsync(
+                    audioListener,
+                    () => _lifecycleCoordinator.CurrentHandle,
+                    generation => _lifecycleCoordinator.CurrentHandle != null &&
+                                  _lifecycleCoordinator.CurrentHandle.Generation == generation,
+                    CancellationToken.None),
+                nameof(EnableGameAudioRecording));
+        }
+
+        public void DisableGameAudioRecording()
+        {
+            if (!EnsureMainThread(nameof(DisableGameAudioRecording))) return;
+            _gameAudioPublisher?.Stop();
         }
 
         #endregion

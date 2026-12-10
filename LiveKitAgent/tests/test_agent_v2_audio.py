@@ -420,3 +420,75 @@ async def test_replaced_teacher_sid_cannot_use_a_queued_speech_packet(
             await asyncio.gather(task, return_exceptions=True)
 
     session.say.assert_not_awaited()
+
+
+def test_should_agent_subscribe_publication_allows_only_microphone_and_rejects_vr_game_audio():
+    mic_pub = SimpleNamespace(
+        name="microphone",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_MICROPHONE,
+    )
+    game_audio_unknown = SimpleNamespace(
+        name="vr_game_audio",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_UNKNOWN,
+    )
+    game_audio_spoofed_mic = SimpleNamespace(
+        name="vr_game_audio",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_MICROPHONE,
+    )
+    other_unknown_audio = SimpleNamespace(
+        name="ambient_bgm",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_UNKNOWN,
+    )
+    pov_video = SimpleNamespace(
+        name="pov_camera",
+        kind=rtc.TrackKind.KIND_VIDEO,
+        source=rtc.TrackSource.SOURCE_CAMERA,
+    )
+
+    assert agent_v2.should_agent_subscribe_publication(mic_pub) is True
+    assert agent_v2.should_agent_subscribe_publication(game_audio_unknown) is False
+    assert agent_v2.should_agent_subscribe_publication(game_audio_spoofed_mic) is False
+    assert agent_v2.should_agent_subscribe_publication(other_unknown_audio) is False
+    assert agent_v2.should_agent_subscribe_publication(pov_video) is False
+
+
+@pytest.mark.asyncio
+async def test_entrypoint_subscribes_only_microphone_and_ignores_vr_game_audio(session):
+    vr = participant("vr_509521")
+    room = Room(vr)
+    ctx = context(room)
+
+    await agent_v2.entrypoint(ctx)
+
+    ctx.connect.assert_awaited_once_with(auto_subscribe=agent_v2.AutoSubscribe.SUBSCRIBE_NONE)
+
+    mic_pub = SimpleNamespace(
+        name="microphone",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_MICROPHONE,
+        set_subscribed=MagicMock(),
+    )
+    game_audio_pub = SimpleNamespace(
+        name="vr_game_audio",
+        kind=rtc.TrackKind.KIND_AUDIO,
+        source=rtc.TrackSource.SOURCE_UNKNOWN,
+        set_subscribed=MagicMock(),
+    )
+    pov_pub = SimpleNamespace(
+        name="pov_camera",
+        kind=rtc.TrackKind.KIND_VIDEO,
+        source=rtc.TrackSource.SOURCE_CAMERA,
+        set_subscribed=MagicMock(),
+    )
+
+    room.emit("track_published", mic_pub, vr)
+    room.emit("track_published", game_audio_pub, vr)
+    room.emit("track_published", pov_pub, vr)
+
+    mic_pub.set_subscribed.assert_called_once_with(True)
+    game_audio_pub.set_subscribed.assert_not_called()
+    pov_pub.set_subscribed.assert_not_called()

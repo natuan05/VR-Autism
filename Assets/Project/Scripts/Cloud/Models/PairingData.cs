@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace VRAutism.Cloud.Models
 {
@@ -15,6 +15,7 @@ namespace VRAutism.Cloud.Models
         public string current_session_id; // Web sinh ra khi bấm Start
         public string target_scene_name;  // Web gửi tên Scene Unity cần load (VD: "Bathroom")
         public string host_id;            // UID của Expert đang điều khiển buổi học
+        public bool record_session;       // Web bật/tắt ghi hình buổi học (FEAT-04 / FEAT-06)
         
         
         public long created_at_utc; // Unix timestamp
@@ -28,6 +29,7 @@ namespace VRAutism.Cloud.Models
             current_lesson_id = "";
             current_session_id = "";
             target_scene_name = "";
+            record_session = false;
             created_at_utc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         }
     }
