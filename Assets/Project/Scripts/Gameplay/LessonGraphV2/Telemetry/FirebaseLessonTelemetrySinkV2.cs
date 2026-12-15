@@ -218,6 +218,7 @@ namespace VRAutism.Gameplay.LessonGraphV2.Telemetry
                 ["child_profile_id"] = source?.ChildId ?? string.Empty,
                 ["hosted_by"] = source?.HostId ?? string.Empty,
                 ["lesson_id"] = lesson.LessonId,
+                ["lesson_version"] = source?.LessonVersion ?? string.Empty,
                 ["lesson_name"] = source?.LessonName ?? string.Empty,
                 ["level_name"] = source?.LevelName ?? string.Empty,
                 ["level_index"] = source == null ? 0 : source.LevelIndex,

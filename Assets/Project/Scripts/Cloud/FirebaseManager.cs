@@ -59,8 +59,12 @@ namespace VRAutism.Cloud
         // ─────────────────────────────────────────────────────────────────────
 
         /// <summary>Call this at lesson start to initialise the in-memory session container.</summary>
-        public void BeginSession(string lessonId, string lessonName, string levelName, int levelIndex, string lessonType, string sessionId = null, string childId = null, string hostId = null)
+        public void BeginSession(string lessonId, string lessonName, string levelName, int levelIndex, string lessonType, string sessionId = null, string childId = null, string hostId = null, string lessonVersion = null)
         {
+            string resolvedVersion = !string.IsNullOrEmpty(lessonVersion)
+                ? lessonVersion
+                : (VRAutism.Core.SessionContext.Instance?.LessonVersion ?? "");
+
             _currentSession = new SessionData
             {
                 session_id       = string.IsNullOrEmpty(sessionId) ? Guid.NewGuid().ToString() : sessionId,
@@ -68,6 +72,7 @@ namespace VRAutism.Cloud
                 hosted_by        = hostId ?? "",
                 device_id        = SystemInfo.deviceUniqueIdentifier,
                 lesson_id        = lessonId,
+                lesson_version   = resolvedVersion,
                 lesson_name      = lessonName,
                 level_name       = levelName,
                 level_index      = levelIndex,
