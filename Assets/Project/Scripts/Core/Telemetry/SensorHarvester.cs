@@ -35,6 +35,7 @@ namespace VRAutism.Core.Telemetry
 
         private Camera _mainCamera;
         private Transform _currentQuestTarget;
+        private string _explorationTargetName = string.Empty;
         private Vector3 _targetVisualCenter;
         private bool _lessonGraphRuntimeEnabled;
         private bool _lessonGraphSamplingEnabled;
@@ -120,6 +121,7 @@ namespace VRAutism.Core.Telemetry
         private void OnDisable()
         {
             QuestController.OnTargetTransformChanged -= SetCurrentTarget;
+            _explorationTargetName = string.Empty;
         }
 
         private void FixedUpdate()
@@ -155,6 +157,24 @@ namespace VRAutism.Core.Telemetry
             }
         }
 
+        /// <summary>
+        /// Sets an exploration target label (e.g. "animal:Chicken") for free-exploration scenes
+        /// that have neither Lesson Graph V2 nor QuestController. Ignored while V2 is active.
+        /// </summary>
+        public void SetExplorationTarget(string targetName)
+        {
+            if (_lessonGraphRuntimeEnabled) return;
+            _explorationTargetName = string.IsNullOrWhiteSpace(targetName)
+                ? string.Empty
+                : targetName.Trim();
+        }
+
+        /// <summary>Clears any active exploration target label.</summary>
+        public void ClearExplorationTarget()
+        {
+            _explorationTargetName = string.Empty;
+        }
+
         /// <summary>Claims target ownership for a Lesson Graph V2 scene.</summary>
         public void SetLessonGraphRuntimeEnabled(bool enabled)
         {
@@ -163,6 +183,7 @@ namespace VRAutism.Core.Telemetry
             _lessonGraphRuntimeEnabled = enabled;
             _lessonGraphSamplingEnabled = false;
             _currentQuestTarget = null;
+            _explorationTargetName = string.Empty;
             _lessonGraphTargets = Array.Empty<Transform>();
             _lessonGraphTargetNames = Array.Empty<string>();
             _lessonGraphBindingIds = Array.Empty<string>();
@@ -286,7 +307,12 @@ namespace VRAutism.Core.Telemetry
             else
             {
                 snapshot.last_visual_hint_time = -1f;
-                snapshot.expected_target = GetLegacyTargetName();
+                string legacyTarget = GetLegacyTargetName();
+                snapshot.expected_target =
+                    string.Equals(legacyTarget, "None", StringComparison.Ordinal) &&
+                    !string.IsNullOrEmpty(_explorationTargetName)
+                        ? _explorationTargetName
+                        : legacyTarget;
             }
 
             if (_bufferCount == 0)

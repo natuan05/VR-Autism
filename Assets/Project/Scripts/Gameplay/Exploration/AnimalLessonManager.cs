@@ -1,6 +1,8 @@
-﻿using System.Collections;
+using System.Collections;
+using VRAutism.Cloud.RTDB;
 using VRAutism.Core;
 using VRAutism.Core.Models;
+using VRAutism.Core.Telemetry;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -54,6 +56,70 @@ public class AnimalLessonManager : MonoBehaviour
 
     private string _lessonSessionId = string.Empty;
     private bool _completionSaved;
+    private SensorHarvester _sensorHarvester;
+
+    private SensorHarvester ResolveSensorHarvester()
+    {
+        if (_sensorHarvester == null)
+        {
+            _sensorHarvester = FindObjectOfType<SensorHarvester>();
+        }
+        return _sensorHarvester;
+    }
+
+    private void PushExplorationSnapshot(string expectedTarget)
+    {
+        string sessionId = !string.IsNullOrEmpty(_lessonSessionId)
+            ? _lessonSessionId
+            : (SessionContext.Instance != null ? SessionContext.Instance.SessionId : string.Empty);
+        if (string.IsNullOrEmpty(sessionId) || TelemetryUploader.Instance == null) return;
+
+        float elapsed = TimeManager.Instance != null
+            ? (float)TimeManager.Instance.GetTotalElapsedSeconds()
+            : 0f;
+
+        var snapshot = new AggregatedSnapshot
+        {
+            time_offset = elapsed,
+            expected_target = string.IsNullOrWhiteSpace(expectedTarget) ? "None" : expectedTarget,
+            focus_object = "None",
+            // Keep focus_ratio = 1f so free-exploration scenes without SensorHarvester
+            // never trigger false distraction alerts (< 0.3) on the Web dashboard.
+            focus_ratio = 1f,
+            last_visual_hint_time = -1f
+        };
+
+        TelemetryUploader.Instance.PushAggregatedSnapshot(sessionId, snapshot);
+    }
+
+    private void SetExplorationAnimalTarget(AnimalType animalType, int stepIndex, int totalSteps)
+    {
+        string targetLabel = totalSteps > 0
+            ? $"animal:{animalType}:{stepIndex + 1}/{totalSteps}"
+            : $"animal:{animalType}";
+        var harvester = ResolveSensorHarvester();
+        if (harvester != null)
+        {
+            harvester.SetExplorationTarget(targetLabel);
+        }
+        // Farm/Grassland/Ocean scenes do not mount SensorHarvester/TelemetryStreamer,
+        // so publish directly via the DontDestroyOnLoad TelemetryUploader singleton.
+        PushExplorationSnapshot(targetLabel);
+    }
+
+    private void ClearExplorationAnimalTarget()
+    {
+        if (_sensorHarvester != null)
+        {
+            _sensorHarvester.ClearExplorationTarget();
+        }
+        PushExplorationSnapshot("None");
+    }
+
+    private void OnDestroy()
+    {
+        ClearExplorationAnimalTarget();
+    }
     
     private void Start()
     {
@@ -84,14 +150,17 @@ public class AnimalLessonManager : MonoBehaviour
 
     private IEnumerator IELesson()
     {
+        ClearExplorationAnimalTarget();
         this.SendEvent(EventID.PlaySound, backgroundMusic); 
         yield return new WaitForSeconds(1f);
         
         this.SendEvent(EventID.PlaySound, introSound);
         yield return new WaitForSeconds(timeIntroSound);
 
-        foreach (var animal in animals)
+        for (int i = 0; i < animals.Length; i++)
         {
+            var animal = animals[i];
+            SetExplorationAnimalTarget(animal.name, i, animals.Length);
             yield return MoveCameraToAnimal(animal.cameraPos);
             
             this.SendEvent(EventID.PlaySound, animal.descriptionSound);
@@ -107,6 +176,8 @@ public class AnimalLessonManager : MonoBehaviour
             if (animal.introUI != null)
                 animal.introUI.SetActive(false); 
         }
+
+        ClearExplorationAnimalTarget();
         
         yield return new WaitForSeconds(1f);
         if (!IsCurrentLesson()) yield break;

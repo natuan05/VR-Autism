@@ -1,4 +1,5 @@
-﻿using VRAutism.Core;
+using VRAutism.Cloud.RTDB;
+using VRAutism.Core;
 using VRAutism.Core.Models;
 using System;
 using System.Collections;
@@ -67,6 +68,32 @@ namespace VRAutism.Gameplay.Quizzes{
         {
             uiController.OnAnswerSelected -= SubmitAnswer;
             uiController.OnNextClicked    -= OnNextQuestionClicked;
+            PushQuizTelemetryTarget("None");
+        }
+
+        private void PushQuizTelemetryTarget(string expectedTarget)
+        {
+            string sessionId = !string.IsNullOrEmpty(_quizSessionId)
+                ? _quizSessionId
+                : (SessionContext.Instance != null ? SessionContext.Instance.SessionId : string.Empty);
+            if (string.IsNullOrEmpty(sessionId) || TelemetryUploader.Instance == null) return;
+
+            float elapsed = TimeManager.Instance != null
+                ? (float)TimeManager.Instance.GetTotalElapsedSeconds()
+                : 0f;
+
+            var snapshot = new AggregatedSnapshot
+            {
+                time_offset = elapsed,
+                expected_target = string.IsNullOrWhiteSpace(expectedTarget) ? "None" : expectedTarget,
+                focus_object = "None",
+                // Keep focus_ratio = 1f so Quiz scenes without SensorHarvester
+                // never trigger false distraction alerts (< 0.3) on the Web dashboard.
+                focus_ratio = 1f,
+                last_visual_hint_time = -1f
+            };
+
+            TelemetryUploader.Instance.PushAggregatedSnapshot(sessionId, snapshot);
         }
 
         private void OnEnable()
@@ -208,8 +235,13 @@ namespace VRAutism.Gameplay.Quizzes{
             uiController.SetupUIForQuestion(_currentQuestion);
             TimeManager.Instance.MarkQuestStart();
             
-            // Báo cáo Cloud: Đang ở câu hỏi số mấy để Web vẽ nút
+            // Báo cáo Cloud: Đang ở câu hỏi số mấy để Web hiển thị hoạt động hiện tại
             OnQuizActivityChanged?.Invoke("Quiz_Q" + (_currentQuestionIndex + 1));
+            int totalQuestions = questionCollection != null ? questionCollection.TotalQuestions : 0;
+            string quizTarget = totalQuestions > 0
+                ? $"quiz:{_currentQuestionIndex + 1}/{totalQuestions}"
+                : $"quiz:{_currentQuestionIndex + 1}";
+            PushQuizTelemetryTarget(quizTarget);
             _questionSoundCoroutine = StartCoroutine(HandleQuestionSounds());
         }
 
@@ -219,6 +251,7 @@ namespace VRAutism.Gameplay.Quizzes{
             _isEnding = true;
 
             Debug.Log("[QuizController] Quiz ended.");
+            PushQuizTelemetryTarget("None");
             DestroyCurrentObject();
             soundManager.StopLoopingSound();
             uiController.ShowGameOver(TimeManager.Instance.GetTotalElapsedSeconds());
