@@ -27,6 +27,7 @@ namespace VRAutism.Cloud.Models
         [FirestoreProperty] public double duration { get; set; }            // seconds
         [FirestoreProperty] public string completion_status { get; set; }   // "success" | "aborted" | "timeout"
         [FirestoreProperty] public int score { get; set; }
+        [FirestoreProperty] public int total_quests { get; set; }
         [FirestoreProperty] public string video_url { get; set; }
 
         // Nested sub-collections stored inline for the bulk write

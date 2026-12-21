@@ -26,6 +26,7 @@ namespace VRAutism.Core
         // Tracks the current quest's start time to compute response_time
         private double _questStartSecond;
         private bool _v2SceneOwnsSessionPersistence;
+        private bool _hasSavedSession;
 
         private void Awake()
         {
@@ -170,6 +171,9 @@ namespace VRAutism.Core
         /// <summary>Call when the lesson finishes. Finalises timing and triggers Firestore write.</summary>
         public void SaveLessonTimeData(string completionStatus = "success", int score = 0)
         {
+            if (_hasSavedSession) return;
+            _hasSavedSession = true;
+
             double durationSeconds;
 
             if (_timer != null)
@@ -206,10 +210,56 @@ namespace VRAutism.Core
             }
         }
 
+        /// <summary>
+        /// Called by PairingManager when Web ends the session early (BUG-14).
+        /// Merges completed quest_logs via transaction without overwriting Web's expert review
+        /// and without re-emitting SendLiveSessionEnded.
+        /// </summary>
+        public void SaveInterruptedByWeb()
+        {
+            if (_v2SceneOwnsSessionPersistence || _hasSavedSession) return;
+            _hasSavedSession = true;
+
+            double durationSeconds;
+            if (_timer != null)
+            {
+                _timer.Stop();
+                durationSeconds = _timer.Elapsed.TotalSeconds;
+            }
+            else
+            {
+                durationSeconds = (DateTime.Now - _startTime).TotalSeconds;
+            }
+
+            if (FirebaseManager.Instance != null)
+            {
+                FirebaseManager.Instance.SaveInterruptedSession(durationSeconds);
+            }
+
+            if (TelemetryStreamer.Instance != null)
+            {
+                TelemetryStreamer.Instance.StopStreaming();
+            }
+
+            Debug.Log($"[TimeManager] Lesson interrupted by Web. Duration: {durationSeconds:F1}s");
+        }
+
 
         public void StartQuestTime()
         {
             MarkQuestStart();
+        }
+
+        public void PauseLessonTimer()
+        {
+            if (_timer != null && _timer.IsRunning)
+                _timer.Stop();
+        }
+
+        public void ResumeLessonTimer()
+        {
+            if (_timer != null && !_timer.IsRunning && !_hasSavedSession)
+                _timer.Start();
         }
 
         public double GetTotalElapsedSeconds()

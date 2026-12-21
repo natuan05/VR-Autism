@@ -179,6 +179,10 @@ namespace VRAutism.Gameplay.Quizzes{
             uiController.UpdateScoreText(quiz_score.Value);
 
             questionCollection.LoadFromConfig(quizConfig);
+            if (VRAutism.Cloud.FirebaseManager.Instance != null && questionCollection != null && questionCollection.TotalQuestions > 0)
+            {
+                VRAutism.Cloud.FirebaseManager.Instance.SetTotalQuests(questionCollection.TotalQuestions);
+            }
             TimeManager.Instance.StartLessonTime();
 
             StartCoroutine(PlayIntroAndStartQuiz());

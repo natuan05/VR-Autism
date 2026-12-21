@@ -86,6 +86,15 @@ namespace VRAutism.Cloud
         }
 
         /// <summary>
+        /// Records the total configured quests/questions for the active session (e.g. Quiz total questions).
+        /// </summary>
+        public void SetTotalQuests(int totalQuests)
+        {
+            if (_currentSession == null || totalQuests <= 0) return;
+            _currentSession.total_quests = totalQuests;
+        }
+
+        /// <summary>
         /// Accumulates a completed quest's data into RAM.
         /// Called by QuestController after each quest finishes.
         /// </summary>
@@ -133,6 +142,98 @@ namespace VRAutism.Cloud
                 else
                 {
                     Debug.LogError("[FirebaseManager] Failed to save session: " + task.Exception);
+                }
+            });
+        }
+
+        /// <summary>
+        /// Saves an early-stopped (interrupted) legacy session using a Firestore transaction
+        /// so machine-owned fields (quest_logs, lesson metadata) are merged without overwriting
+        /// an expert's already-submitted score, evaluation, or completion_status (BUG-14).
+        /// </summary>
+        public void SaveInterruptedSession(double durationSeconds)
+        {
+            if (!_isReady || _currentSession == null)
+            {
+                Debug.LogWarning("[FirebaseManager] SaveInterruptedSession skipped: Firebase not ready or no active session.");
+                return;
+            }
+
+            SessionData session = _currentSession;
+            _currentSession = null;
+
+            if (string.IsNullOrEmpty(session.session_id))
+                return;
+
+            string finishTime = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss");
+            var questLogs = new List<Dictionary<string, object>>();
+            if (session.quest_logs != null)
+            {
+                foreach (QuestLogData q in session.quest_logs)
+                {
+                    if (q == null) continue;
+                    questLogs.Add(new Dictionary<string, object>
+                    {
+                        ["index"] = q.index,
+                        ["quest_name"] = q.quest_name ?? "",
+                        ["response_time"] = q.response_time,
+                        ["completion_status"] = q.completion_status ?? "",
+                        ["hints_verbal"] = q.hints_verbal,
+                        ["hints_visual"] = q.hints_visual,
+                        ["hints_physical"] = q.hints_physical,
+                        ["response_time_from_hint"] = q.response_time_from_hint
+                    });
+                }
+            }
+
+            DocumentReference docRef = _db
+                .Collection(FirebasePaths.Sessions)
+                .Document(session.session_id);
+
+            _db.RunTransactionAsync(async transaction =>
+            {
+                DocumentSnapshot snapshot = await transaction.GetSnapshotAsync(docRef);
+                IDictionary<string, object> existing = snapshot.Exists ? snapshot.ToDictionary() : null;
+                bool hasExpertReview = existing != null &&
+                    (existing.ContainsKey("expert_reviewed_at") || existing.ContainsKey("evaluation"));
+
+                var patch = new Dictionary<string, object>
+                {
+                    ["session_id"] = session.session_id,
+                    ["child_profile_id"] = session.child_profile_id ?? "",
+                    ["hosted_by"] = session.hosted_by ?? "",
+                    ["device_id"] = session.device_id ?? "",
+                    ["lesson_id"] = session.lesson_id ?? "",
+                    ["lesson_version"] = session.lesson_version ?? "",
+                    ["lesson_name"] = session.lesson_name ?? "",
+                    ["level_name"] = session.level_name ?? "",
+                    ["level_index"] = session.level_index,
+                    ["type"] = session.type ?? "",
+                    ["start_time"] = session.start_time ?? finishTime,
+                    ["quest_logs"] = questLogs
+                };
+
+                if (session.total_quests > 0)
+                    patch["total_quests"] = session.total_quests;
+                if (!hasExpertReview && (existing == null || !existing.ContainsKey("completion_status")))
+                    patch["completion_status"] = "interrupted";
+                if (!hasExpertReview && (existing == null || !existing.ContainsKey("score")))
+                    patch["score"] = 0;
+                if (existing == null || !existing.ContainsKey("duration"))
+                    patch["duration"] = durationSeconds;
+                if (existing == null || !existing.ContainsKey("finish_time"))
+                    patch["finish_time"] = finishTime;
+
+                transaction.Set(docRef, patch, SetOptions.MergeAll);
+            }).ContinueWithOnMainThread(task =>
+            {
+                if (task.IsCompletedSuccessfully)
+                {
+                    Debug.Log($"[FirebaseManager] Interrupted session merged: {session.session_id} ({questLogs.Count} quests)");
+                }
+                else
+                {
+                    Debug.LogError("[FirebaseManager] Failed to merge interrupted session: " + task.Exception);
                 }
             });
         }

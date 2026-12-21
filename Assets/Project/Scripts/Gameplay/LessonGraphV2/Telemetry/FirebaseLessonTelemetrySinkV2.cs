@@ -353,7 +353,9 @@ namespace VRAutism.Gameplay.LessonGraphV2.Telemetry
             string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "success", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "failed", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(status, "cancelled", StringComparison.OrdinalIgnoreCase);
+            string.Equals(status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "interrupted", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "aborted", StringComparison.OrdinalIgnoreCase);
 
         private static bool HasValue(IDictionary<string, object> map, string key) =>
             map != null && map.TryGetValue(key, out object value) && value != null;

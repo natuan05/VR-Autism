@@ -220,9 +220,12 @@ namespace VRAutism.Cloud.RTDB
             }
             else if (string.IsNullOrEmpty(sessionId) && !string.IsNullOrEmpty(_lastProcessedSessionId))
             {
-                // Web xoá session → Quay về GameMenu
+                // Web xoá session → Lưu nốt quest_logs nếu đang chạy bài Legacy rồi quay về GameMenu (BUG-14)
                 _lastProcessedSessionId = "";
-                Debug.Log("[PairingManager] ⚠️ Web đã kết thúc session. Trở về màn hình GameMenu...");
+                Debug.Log("[PairingManager] ⚠️ Web đã kết thúc session. Lưu trạng thái ngắt sớm và trở về màn hình GameMenu...");
+
+                if (VRAutism.Core.TimeManager.Instance != null)
+                    VRAutism.Core.TimeManager.Instance.SaveInterruptedByWeb();
 
                 if (VRAutism.Core.SessionContext.Instance != null)
                     VRAutism.Core.SessionContext.Instance.Clear();
@@ -230,6 +233,8 @@ namespace VRAutism.Cloud.RTDB
                 if (VRAutism.Cloud.LiveKit.LiveKitService.Instance != null)
                     VRAutism.Cloud.LiveKit.LiveKitService.Instance.Disconnect();
 
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
                 SceneManager.LoadScene("GameMenu");
             }
         }

@@ -47,6 +47,7 @@ namespace VRAutism.Cloud.RTDB
         private EventHandler<ChildChangedEventArgs> _commandsChildAddedHandler;
         private bool _isListening = false;
         private int _listenerGeneration;
+        private bool _isPausedByWeb = false;
 
         // ConcurrentQueue để truyền action từ background thread về main thread an toàn
         private readonly ConcurrentQueue<Action> _mainThreadQueue = new ConcurrentQueue<Action>();
@@ -76,12 +77,22 @@ namespace VRAutism.Cloud.RTDB
 
         private void OnDisable()
         {
+            RestorePauseStateIfNeeded();
             StopListening();
         }
 
         private void OnDestroy()
         {
+            RestorePauseStateIfNeeded();
             StopListening();
+        }
+
+        private void RestorePauseStateIfNeeded()
+        {
+            if (!_isPausedByWeb) return;
+            _isPausedByWeb = false;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         public void StartListening(string sessionId)
@@ -275,12 +286,26 @@ namespace VRAutism.Cloud.RTDB
         public void TriggerPauseLesson()
         {
             Debug.Log("[RemoteCommandListener] 📡 Đã nhận lệnh: Tạm dừng bài học (OnPauseLesson)");
+            if (!_isPausedByWeb)
+            {
+                _isPausedByWeb = true;
+                Time.timeScale = 0f;
+                AudioListener.pause = true;
+                Core.TimeManager.Instance?.PauseLessonTimer();
+            }
             OnPauseLesson?.Invoke();
         }
 
         public void TriggerResumeLesson()
         {
             Debug.Log("[RemoteCommandListener] 📡 Đã nhận lệnh: Tiếp tục bài học (OnResumeLesson)");
+            if (_isPausedByWeb)
+            {
+                _isPausedByWeb = false;
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                Core.TimeManager.Instance?.ResumeLessonTimer();
+            }
             OnResumeLesson?.Invoke();
         }
 
