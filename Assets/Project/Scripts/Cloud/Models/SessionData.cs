@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Firebase.Firestore;
 
@@ -16,6 +16,7 @@ namespace VRAutism.Cloud.Models
         [FirestoreProperty] public string child_profile_id { get; set; }
         [FirestoreProperty] public string hosted_by { get; set; }           // expert uid
         [FirestoreProperty] public string lesson_id { get; set; }
+        [FirestoreProperty] public string lesson_version { get; set; }
         [FirestoreProperty] public string lesson_name { get; set; }
         [FirestoreProperty] public string level_name { get; set; }
         [FirestoreProperty] public int level_index { get; set; }
@@ -26,6 +27,7 @@ namespace VRAutism.Cloud.Models
         [FirestoreProperty] public double duration { get; set; }            // seconds
         [FirestoreProperty] public string completion_status { get; set; }   // "success" | "aborted" | "timeout"
         [FirestoreProperty] public int score { get; set; }
+        [FirestoreProperty] public int total_quests { get; set; }
         [FirestoreProperty] public string video_url { get; set; }
 
         // Nested sub-collections stored inline for the bulk write

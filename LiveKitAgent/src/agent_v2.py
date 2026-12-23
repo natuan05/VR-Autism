@@ -708,6 +708,23 @@ def _is_paired_vr_participant(runtime: JobRuntime, participant: Any) -> bool:
         return False
 
 
+RECORDING_GAME_AUDIO_TRACK_NAME = "vr_game_audio"
+
+
+def should_agent_subscribe_publication(publication: Any) -> bool:
+    """Only subscribe to microphone audio tracks; explicitly ignore vr_game_audio and video tracks."""
+    if publication is None:
+        return False
+    track_name = str(getattr(publication, "name", "") or "").strip().lower()
+    if track_name == RECORDING_GAME_AUDIO_TRACK_NAME:
+        return False
+    if getattr(publication, "kind", None) != rtc.TrackKind.KIND_AUDIO:
+        return False
+    if getattr(publication, "source", None) != rtc.TrackSource.SOURCE_MICROPHONE:
+        return False
+    return True
+
+
 def _paired_identity_matches_scope(
     participant_identity: str, scope: SessionScopeV1
 ) -> bool:
@@ -717,9 +734,27 @@ def _paired_identity_matches_scope(
 async def entrypoint(ctx: JobContext) -> None:
     runtime = JobRuntime(ctx)
 
-    # 1. Connect to LiveKit Room
-    await ctx.connect(auto_subscribe=AutoSubscribe.SUBSCRIBE_ALL)
+    # 1. Connect to LiveKit Room with selective subscription (prevents subscribing to vr_game_audio / POV video)
+    await ctx.connect(auto_subscribe=AutoSubscribe.SUBSCRIBE_NONE)
     logger.info("[LIVEKIT] Connected to room: %s", ctx.room.name)
+
+    def _subscribe_if_allowed(publication: Any) -> None:
+        if should_agent_subscribe_publication(publication):
+            set_sub = getattr(publication, "set_subscribed", None)
+            if callable(set_sub):
+                set_sub(True)
+
+    def on_track_published(publication: Any, _participant: Any = None) -> None:
+        _subscribe_if_allowed(publication)
+
+    ctx.room.on("track_published", on_track_published)
+    remote_participants = getattr(ctx.room, "remote_participants", None)
+    if isinstance(remote_participants, dict):
+        for existing_participant in remote_participants.values():
+            pubs = getattr(existing_participant, "track_publications", None)
+            if isinstance(pubs, dict):
+                for existing_pub in pubs.values():
+                    _subscribe_if_allowed(existing_pub)
 
     # 2. Validate environment credentials
     gemini_key = os.getenv("GOOGLE_API_KEY")
@@ -1013,6 +1048,7 @@ async def entrypoint(ctx: JobContext) -> None:
         ctx.room.off("reconnecting", on_room_reconnecting)
         ctx.room.off("reconnected", on_room_reconnected)
         ctx.room.off("data_received", on_data_received)
+        ctx.room.off("track_published", on_track_published)
         pending = tuple(runtime.background_tasks)
         for task in pending:
             task.cancel()

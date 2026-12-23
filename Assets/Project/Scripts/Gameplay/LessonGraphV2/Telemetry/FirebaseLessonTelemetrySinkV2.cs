@@ -218,6 +218,7 @@ namespace VRAutism.Gameplay.LessonGraphV2.Telemetry
                 ["child_profile_id"] = source?.ChildId ?? string.Empty,
                 ["hosted_by"] = source?.HostId ?? string.Empty,
                 ["lesson_id"] = lesson.LessonId,
+                ["lesson_version"] = source?.LessonVersion ?? string.Empty,
                 ["lesson_name"] = source?.LessonName ?? string.Empty,
                 ["level_name"] = source?.LevelName ?? string.Empty,
                 ["level_index"] = source == null ? 0 : source.LevelIndex,
@@ -352,7 +353,9 @@ namespace VRAutism.Gameplay.LessonGraphV2.Telemetry
             string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "success", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "failed", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(status, "cancelled", StringComparison.OrdinalIgnoreCase);
+            string.Equals(status, "cancelled", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "interrupted", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "aborted", StringComparison.OrdinalIgnoreCase);
 
         private static bool HasValue(IDictionary<string, object> map, string key) =>
             map != null && map.TryGetValue(key, out object value) && value != null;

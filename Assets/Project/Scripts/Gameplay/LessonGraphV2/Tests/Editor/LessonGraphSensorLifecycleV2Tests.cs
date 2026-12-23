@@ -102,6 +102,39 @@ namespace VRAutism.Gameplay.LessonGraphV2.Tests.Editor
         }
 
         [Test]
+        public void SensorHarvester_ExplorationTargetIsolatedFromLessonGraphV2AndClearsCleanly()
+        {
+            var harvesterObject = new GameObject("sensor-harvester-exploration-test");
+            var harvester = harvesterObject.AddComponent<SensorHarvester>();
+
+            try
+            {
+                AggregatedSnapshot initialSnapshot = harvester.AggregateAndFlush(1f);
+                Assert.That(initialSnapshot.expected_target, Is.EqualTo("None"));
+
+                harvester.SetExplorationTarget("animal:Chicken");
+                AggregatedSnapshot farmSnapshot = harvester.AggregateAndFlush(2f);
+                Assert.That(farmSnapshot.expected_target, Is.EqualTo("animal:Chicken"));
+
+                harvester.ClearExplorationTarget();
+                AggregatedSnapshot clearedSnapshot = harvester.AggregateAndFlush(3f);
+                Assert.That(clearedSnapshot.expected_target, Is.EqualTo("None"));
+
+                // Isolation: enabling Lesson Graph V2 must clear and ignore exploration targets
+                harvester.SetExplorationTarget("animal:Cow");
+                harvester.SetLessonGraphRuntimeEnabled(true);
+                harvester.SetExplorationTarget("animal:Pig");
+                AggregatedSnapshot v2Snapshot = harvester.AggregateAndFlush(4f);
+                Assert.That(v2Snapshot.runtime, Is.EqualTo("lesson_graph_v2"));
+                Assert.That(v2Snapshot.expected_target, Is.EqualTo("None"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(harvesterObject);
+            }
+        }
+
+        [Test]
         public void LessonGraphBindings_TryGetBoundSourceWorksWhenSourceIsUnavailable()
         {
             var sourceObject = new GameObject("quest-source-test");

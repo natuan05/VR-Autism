@@ -158,6 +158,35 @@ namespace VRAutism.Gameplay.LessonGraphV2.Tests.Editor
             Assert.That(string.Join("/", pathSegments), Is.EqualTo("live_sessions/session-1/lesson_graph"));
         }
 
+        [Test]
+        public void LateTerminalBatchDoesNotOverwriteInterruptedSessionStatus()
+        {
+            var existing = new Dictionary<string, object>(System.StringComparer.Ordinal)
+            {
+                ["completion_status"] = "interrupted",
+                ["duration"] = 42.5d,
+                ["finish_time"] = "2026-12-20T10:05:00.000Z"
+            };
+            var batch = new TelemetryWriteBatchV2();
+            batch.audit_events_by_id["evt-cancel"] = new LessonAuditEventDataV2
+            {
+                event_id = "evt-cancel",
+                session_id = "session-1",
+                run_id = "run-1",
+                event_type = LessonTelemetryEventTypeV2.LessonCancelled,
+                status = "cancelled",
+                elapsed_seconds = 10d,
+                occurred_at_utc = "2026-12-20T10:04:00.000Z"
+            };
+
+            Dictionary<string, object> patch = BuildPatch(existing, batch);
+
+            Assert.That(patch.ContainsKey("completion_status"), Is.False,
+                "A late V2 terminal retry must not overwrite an already-recorded interrupted session status (BUG-14).");
+            Assert.That(patch.ContainsKey("duration"), Is.False);
+            Assert.That(patch.ContainsKey("finish_time"), Is.False);
+        }
+
         private static Dictionary<string, object> BuildPatch(IDictionary<string, object> existing, TelemetryWriteBatchV2 batch)
         {
             MethodInfo method = typeof(FirebaseLessonTelemetrySinkV2).GetMethod("BuildSessionPatch",

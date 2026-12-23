@@ -193,7 +193,8 @@ namespace VRAutism.Cloud.LiveKit
             {
                 micGameObject = new GameObject($"LiveKitMic_{microphoneDevice}");
                 micGameObject.transform.SetParent(parent);
-                var micSource = new MicrophoneSource(microphoneDevice, micGameObject);
+                var sampleRate = BufferedMicrophoneRtcSource.ResolveSampleRate(microphoneDevice);
+                var micSource = new BufferedMicrophoneRtcSource(microphoneDevice, micGameObject, sampleRate);
                 publication = new LiveKitMicrophonePublication(micGameObject, micSource);
                 return true;
             }
@@ -211,11 +212,11 @@ namespace VRAutism.Cloud.LiveKit
     internal sealed class LiveKitMicrophonePublication : ILiveKitMicrophonePublication
     {
         private readonly GameObject _micGameObject;
-        private readonly MicrophoneSource _micSource;
+        private readonly BufferedMicrophoneRtcSource _micSource;
         private LocalAudioTrack _localAudioTrack;
         private bool _disposed;
 
-        internal LiveKitMicrophonePublication(GameObject micGameObject, MicrophoneSource micSource)
+        internal LiveKitMicrophonePublication(GameObject micGameObject, BufferedMicrophoneRtcSource micSource)
         {
             _micGameObject = micGameObject ?? throw new ArgumentNullException(nameof(micGameObject));
             _micSource = micSource ?? throw new ArgumentNullException(nameof(micSource));
@@ -227,7 +228,9 @@ namespace VRAutism.Cloud.LiveKit
             var options = new TrackPublishOptions
             {
                 AudioEncoding = new AudioEncoding { MaxBitrate = 64000 },
-                Source = TrackSource.SourceMicrophone
+                Source = TrackSource.SourceMicrophone,
+                Dtx = false,
+                Red = true
             };
 
             await handle.Adapter.PublishAudioTrackAsync(_localAudioTrack, options);
@@ -283,6 +286,222 @@ namespace VRAutism.Cloud.LiveKit
             }
 
             _localAudioTrack = null;
+        }
+    }
+
+    /// <summary>
+    /// Reads PCM frames directly from Unity's Microphone ring buffer via GetPosition/GetData
+    /// using a 10-second looping AudioClip and 20ms frame chunks, avoiding the 1-second
+    /// AudioSource playback clock drift & wraparound clicks present in LiveKit's MicrophoneSource.
+    /// </summary>
+    internal sealed class BufferedMicrophoneRtcSource : RtcAudioSource
+    {
+        private const int RingBufferSeconds = 10;
+        private readonly string _deviceName;
+        private readonly GameObject _hostObject;
+        private readonly int _sampleRate;
+        private BufferedMicrophonePump _pump;
+        private bool _started;
+        private bool _disposed;
+
+        public override event Action<float[], int, int> AudioRead;
+
+        internal static int ResolveSampleRate(string deviceName)
+        {
+            int preferred = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+            try
+            {
+                Microphone.GetDeviceCaps(deviceName, out int minFreq, out int maxFreq);
+                if (maxFreq > 0)
+                {
+                    int minValid = minFreq > 0 ? minFreq : 16000;
+                    preferred = Mathf.Clamp(preferred, minValid, maxFreq);
+                }
+            }
+            catch
+            {
+                // Keep default preferred sample rate if device caps cannot be queried
+            }
+
+            return preferred;
+        }
+
+        internal BufferedMicrophoneRtcSource(string deviceName, GameObject hostObject, int sampleRate)
+            : base(RtcAudioSourceType.AudioSourceMicrophone, (uint)sampleRate, 1)
+        {
+            _deviceName = deviceName;
+            _hostObject = hostObject ?? throw new ArgumentNullException(nameof(hostObject));
+            _sampleRate = sampleRate;
+        }
+
+        public override void Start()
+        {
+            base.Start();
+            if (_started || _hostObject == null)
+                return;
+
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+            {
+                Debug.LogWarning("[LiveKitService] Microphone permission not granted; cannot start buffered capture.");
+                return;
+            }
+
+            _pump = _hostObject.AddComponent<BufferedMicrophonePump>();
+            _pump.Begin(_deviceName, _sampleRate, RingBufferSeconds, HandleFrame);
+            _started = true;
+        }
+
+        private void HandleFrame(float[] monoFrame, int channels, int sampleRate)
+        {
+            AudioRead?.Invoke(monoFrame, channels, sampleRate);
+        }
+
+        public override void Stop()
+        {
+            base.Stop();
+            if (!_started)
+                return;
+
+            if (_pump != null)
+            {
+                _pump.End();
+                UnityEngine.Object.Destroy(_pump);
+                _pump = null;
+            }
+            _started = false;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!_disposed && disposing)
+                Stop();
+            _disposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
+    internal sealed class BufferedMicrophonePump : MonoBehaviour
+    {
+        private string _deviceName;
+        private AudioClip _clip;
+        private int _sampleRate;
+        private int _clipChannels;
+        private int _frameSamples;
+        private int _lastSamplePos;
+        private float[] _readBuffer;
+        private float[] _monoBuffer;
+        private Action<float[], int, int> _onFrame;
+        private bool _running;
+
+        internal void Begin(
+            string deviceName,
+            int requestedSampleRate,
+            int lengthSec,
+            Action<float[], int, int> onFrame)
+        {
+            _deviceName = deviceName;
+            _onFrame = onFrame;
+
+            try
+            {
+                _clip = Microphone.Start(_deviceName, loop: true, lengthSec: lengthSec, frequency: requestedSampleRate);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"[LiveKitService] ❌ Microphone.Start failed: {exception.Message}");
+                return;
+            }
+
+            if (_clip == null)
+            {
+                Debug.LogError("[LiveKitService] ❌ Microphone.Start returned null clip.");
+                return;
+            }
+
+            _sampleRate = _clip.frequency > 0 ? _clip.frequency : requestedSampleRate;
+            _clipChannels = Math.Max(1, _clip.channels);
+            _frameSamples = Math.Max(160, _sampleRate / 50); // 20ms WebRTC/Opus native frame
+            _readBuffer = new float[_frameSamples * _clipChannels];
+            _monoBuffer = _clipChannels > 1 ? new float[_frameSamples] : null;
+            _lastSamplePos = 0;
+            _running = true;
+            Debug.Log($"[LiveKitService] 🎙️ BufferedMicrophonePump started ({_sampleRate}Hz, {_clipChannels}ch, {lengthSec}s ring).");
+        }
+
+        private void Update()
+        {
+            if (!_running || _clip == null || _onFrame == null)
+                return;
+
+            int currentPos = Microphone.GetPosition(_deviceName);
+            if (currentPos < 0)
+                return;
+
+            int totalSamples = _clip.samples;
+            if (totalSamples <= 0)
+                return;
+
+            int available = currentPos - _lastSamplePos;
+            if (available < 0)
+                available += totalSamples;
+
+            // If we fell behind by more than 0.5s (e.g. app pause/resume), jump near live edge
+            int maxLagSamples = _sampleRate / 2;
+            if (available > maxLagSamples)
+            {
+                _lastSamplePos = (currentPos - _frameSamples + totalSamples) % totalSamples;
+                available = _frameSamples;
+            }
+
+            while (available >= _frameSamples)
+            {
+                _clip.GetData(_readBuffer, _lastSamplePos);
+
+                if (_clipChannels == 1)
+                {
+                    _onFrame(_readBuffer, 1, _sampleRate);
+                }
+                else
+                {
+                    float invChannels = 1f / _clipChannels;
+                    for (int i = 0; i < _frameSamples; i++)
+                    {
+                        float sum = 0f;
+                        int baseIdx = i * _clipChannels;
+                        for (int c = 0; c < _clipChannels; c++)
+                            sum += _readBuffer[baseIdx + c];
+                        _monoBuffer[i] = sum * invChannels;
+                    }
+                    _onFrame(_monoBuffer, 1, _sampleRate);
+                }
+
+                _lastSamplePos = (_lastSamplePos + _frameSamples) % totalSamples;
+                available -= _frameSamples;
+            }
+        }
+
+        internal void End()
+        {
+            _running = false;
+            _onFrame = null;
+            if (!string.IsNullOrEmpty(_deviceName))
+            {
+                try
+                {
+                    if (Microphone.IsRecording(_deviceName))
+                        Microphone.End(_deviceName);
+                }
+                catch
+                {
+                    // Ignore stop errors during teardown
+                }
+            }
+            _clip = null;
+        }
+
+        private void OnDestroy()
+        {
+            End();
         }
     }
 }

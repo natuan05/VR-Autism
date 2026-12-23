@@ -140,11 +140,13 @@ namespace VRAutism.Gameplay.WaitingArea{
                 var levelName = "Vô danh";
                 var levelIndex = 0;
                 var lessonType = string.Empty;
+                var lessonVersion = string.Empty;
                 if (doc != null && doc.Exists)
                 {
                     lessonName = doc.ContainsField("lesson_name") ? doc.GetValue<string>("lesson_name") : sceneName;
                     levelName = doc.ContainsField("level_name") ? doc.GetValue<string>("level_name") : "Vô danh";
                     lessonType = doc.ContainsField("type") ? doc.GetValue<string>("type") : string.Empty;
+                    lessonVersion = doc.ContainsField("lesson_version") ? (doc.GetValue<string>("lesson_version") ?? string.Empty) : string.Empty;
                     if (doc.ContainsField("level_index"))
                     {
                         try { levelIndex = System.Convert.ToInt32(doc.GetValue<object>("level_index")); }
@@ -310,7 +312,9 @@ namespace VRAutism.Gameplay.WaitingArea{
                     sessionContext.SessionId = sessionId;
                     sessionContext.ChildId = childId;
                     sessionContext.LessonId = lessonId;
+                    sessionContext.LessonVersion = lessonVersion;
                     sessionContext.HostId = hostId ?? string.Empty;
+                    sessionContext.RecordSession = _subscribedPairingManager != null && _subscribedPairingManager.CurrentRecordSession;
                     sessionContext.LiveKitToken = livekitToken ?? string.Empty;
                     sessionContext.LessonName = lessonName;
                     sessionContext.LevelName = levelName;

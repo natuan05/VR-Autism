@@ -361,11 +361,12 @@ namespace VRAutism.Cloud.LiveKit
                 _captureCamera.farClipPlane = sourceCamera.farClipPlane;
                 _captureCamera.depth = sourceCamera.depth - 1;
                 _captureCamera.allowHDR = false;
-                _captureCamera.allowMSAA = false;
+                _captureCamera.allowMSAA = true;
 
                 _renderTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32)
                 {
-                    name = "LiveKit_POV_Texture"
+                    name = "LiveKit_POV_Texture",
+                    antiAliasing = 2
                 };
                 _renderTexture.Create();
 
@@ -393,12 +394,15 @@ namespace VRAutism.Cloud.LiveKit
         {
             _publishedHandle = handle ?? throw new ArgumentNullException(nameof(handle));
             _localVideoTrack = LocalVideoTrack.CreateVideoTrack("pov_camera", _videoSource, handle.SdkRoom);
+            bool isRecording = VRAutism.Core.SessionContext.Instance != null &&
+                               VRAutism.Core.SessionContext.Instance.RecordSession;
+            uint maxBitrate = isRecording ? 3000000u : 2000000u;
             var options = new TrackPublishOptions
             {
                 Source = TrackSource.SourceCamera,
                 VideoEncoding = new VideoEncoding
                 {
-                    MaxBitrate = 1500000,
+                    MaxBitrate = maxBitrate,
                     MaxFramerate = (uint)_frameRate
                 }
             };

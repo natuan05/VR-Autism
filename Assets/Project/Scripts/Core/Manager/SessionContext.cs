@@ -31,6 +31,7 @@ namespace VRAutism.Core
         
         // --- Thông tin bài học (fetch từ Firestore theo lesson_id) ---
         public string LessonId { get; set; } = "";
+        public string LessonVersion { get; set; } = "";
         public string LessonName { get; set; } = "";
         public string LevelName { get; set; } = "";
         public int LevelIndex { get; set; } = 0;
@@ -38,6 +39,7 @@ namespace VRAutism.Core
         
         // --- Thông tin expert điều khiển ---
         public string HostId { get; set; } = "";
+        public bool RecordSession { get; set; } = false;
 
         // --- Cấu hình an toàn âm thanh ---
         private float _maxVolume = 0.5f;
@@ -79,11 +81,13 @@ namespace VRAutism.Core
             SessionId = "";
             ChildId = "";
             LessonId = "";
+            LessonVersion = "";
             LessonName = "";
             LevelName = "";
             LevelIndex = 0;
             LessonType = "";
             HostId = "";
+            RecordSession = false;
             TtsCacheBackendUrl = string.Empty;
             TtsCacheSnapshot = null;
             CurrentParams = LessonParameters.GetDefault();

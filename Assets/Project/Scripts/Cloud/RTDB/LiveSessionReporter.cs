@@ -115,6 +115,15 @@ namespace VRAutism.Cloud.RTDB
                         Debug.Log("[LiveSessionReporter] 📹 Khởi động LiveKit POV Stream cho camera chính...");
                         LiveKitService.Instance.EnablePOVCamera(mainCamera);
                     }
+
+                    if (ctx != null && ctx.RecordSession)
+                    {
+                        var audioListener = mainCamera != null
+                            ? mainCamera.GetComponent<AudioListener>() ?? UnityEngine.Object.FindObjectOfType<AudioListener>()
+                            : UnityEngine.Object.FindObjectOfType<AudioListener>();
+                        Debug.Log("[LiveSessionReporter] 🔊 Khởi động LiveKit Game Audio Stream cho phiên có bật ghi hình...");
+                        LiveKitService.Instance.EnableGameAudioRecording(audioListener);
+                    }
                 }
             }
             catch (Exception ex)
@@ -168,9 +177,10 @@ namespace VRAutism.Cloud.RTDB
             int generation = ++_sessionOperationGeneration;
             _activeSessionId = sessionId;
 
-            // Dọn dẹp POV Video Stream trong LiveKitService
+            // Dọn dẹp POV Video Stream & Game Audio Recording Stream trong LiveKitService
             if (!IsCurrentSessionOperation(sessionId, generation)) return;
             LiveKitService.Instance?.DisablePOVCamera();
+            LiveKitService.Instance?.DisableGameAudioRecording();
 
             var root = GetRoot();
             if (root == null) return;

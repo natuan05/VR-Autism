@@ -27,6 +27,7 @@ namespace VRAutism.Cloud.RTDB
         private bool _isPaired = false;
         private string _lastProcessedSessionId = "";
         private int _ttsCacheSchemaVersion;
+        private bool _recordSession;
 
         // ─── Events cho UI đăng ký ───
         public event Action<string> OnPinGenerated;           // PIN đã tạo xong
@@ -38,6 +39,7 @@ namespace VRAutism.Cloud.RTDB
         public bool IsPaired => _isPaired;
         public string CurrentPin => _currentPin;
         public int CurrentTtsCacheSchemaVersion => _ttsCacheSchemaVersion;
+        public bool CurrentRecordSession => _recordSession;
 
         private void Awake()
         {
@@ -74,6 +76,7 @@ namespace VRAutism.Cloud.RTDB
             _currentPin = UnityEngine.Random.Range(100000, 999999).ToString();
             _isPaired = false;
             _lastProcessedSessionId = "";
+            _recordSession = false;
 
             PairingData newPairing = new PairingData(_currentPin, RTDBConnection.Instance.DeviceId);
             string jsonPayload = UnityEngine.JsonUtility.ToJson(newPairing);
@@ -179,6 +182,9 @@ namespace VRAutism.Cloud.RTDB
             var cacheSchemaValue = args.Snapshot.Child("tts_cache_schema_version").Value?.ToString();
             _ttsCacheSchemaVersion = string.IsNullOrWhiteSpace(cacheSchemaValue) ? 0 :
                 int.TryParse(cacheSchemaValue, out var parsedSchema) ? parsedSchema : -1;
+            var recordSessionValue = args.Snapshot.Child("record_session").Value?.ToString();
+            _recordSession = !string.IsNullOrWhiteSpace(recordSessionValue) &&
+                bool.TryParse(recordSessionValue, out var parsedRecordSession) && parsedRecordSession;
 
             // ── Xử lý thay đổi Status ──
             if (newStatus == "paired" && !_isPaired)
@@ -191,6 +197,7 @@ namespace VRAutism.Cloud.RTDB
             {
                 _isPaired = false;
                 _ttsCacheSchemaVersion = 0;
+                _recordSession = false;
                 // Bỏ dòng _lastProcessedSessionId = ""; ở đây để khối "Xử lý Session mới" phía dưới
                 // có thể nhận diện được sự thay đổi của sessionId (từ có thành không) và kích hoạt việc thoát scene.
                 Debug.Log("[PairingManager] ⚠️ Web đã ngắt kết nối! Reset về trạng thái chờ.");
@@ -213,9 +220,12 @@ namespace VRAutism.Cloud.RTDB
             }
             else if (string.IsNullOrEmpty(sessionId) && !string.IsNullOrEmpty(_lastProcessedSessionId))
             {
-                // Web xoá session → Quay về GameMenu
+                // Web xoá session → Lưu nốt quest_logs nếu đang chạy bài Legacy rồi quay về GameMenu (BUG-14)
                 _lastProcessedSessionId = "";
-                Debug.Log("[PairingManager] ⚠️ Web đã kết thúc session. Trở về màn hình GameMenu...");
+                Debug.Log("[PairingManager] ⚠️ Web đã kết thúc session. Lưu trạng thái ngắt sớm và trở về màn hình GameMenu...");
+
+                if (VRAutism.Core.TimeManager.Instance != null)
+                    VRAutism.Core.TimeManager.Instance.SaveInterruptedByWeb();
 
                 if (VRAutism.Core.SessionContext.Instance != null)
                     VRAutism.Core.SessionContext.Instance.Clear();
@@ -223,6 +233,8 @@ namespace VRAutism.Cloud.RTDB
                 if (VRAutism.Cloud.LiveKit.LiveKitService.Instance != null)
                     VRAutism.Cloud.LiveKit.LiveKitService.Instance.Disconnect();
 
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
                 SceneManager.LoadScene("GameMenu");
             }
         }
