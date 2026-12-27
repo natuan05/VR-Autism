@@ -1,5 +1,7 @@
 # Đề xuất schema Firestore cho phiên học VR
 
+**Bản rút gọn** · [Xem đặc tả đầy đủ từng trường, ví dụ và căn cứ](FIRESTORE_SESSIONS_PROPOSAL.full.md).
+
 **Trạng thái** · Đề xuất sau rà soát ngày 24/12/2026. Chưa áp dụng vào Firestore, Unity hoặc Web.
 
 Một trẻ, một bài, một phiên. Đổi bài tạo phiên mới. Đổi nhánh, độ khó hoặc hỗ trợ thì ghi sự kiện. Sau khi áp dụng schema mới, [xóa toàn bộ dữ liệu phiên cũ](#xoa-phien-cu).
