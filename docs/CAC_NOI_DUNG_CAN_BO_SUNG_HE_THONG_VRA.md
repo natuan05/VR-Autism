@@ -47,7 +47,7 @@
 - [x] Bổ sung hồ sơ nghiên cứu theo mã trẻ: tuổi, khả năng giao tiếp, sử dụng VR, nhu cầu hỗ trợ và các thông tin chuyên môn cần thiết do chuyên gia cung cấp. (Có thể trao đổi sau với bên GDĐB)
 - [x] Có chỗ lưu đánh giá ban đầu về các kỹ năng liên quan tới bài học, nhận xét sau mỗi phiên và đánh giá tiếp theo. Lưu theo mã kỹ năng, thời điểm, tiêu chí và người đánh giá.
 - [ ] Tận dụng behavior_logs hiện có, bổ sung nút/biểu mẫu để chuyên gia đánh dấu hành vi, thời điểm hoặc khoảng thời gian, nhiệm vụ, người gán nhãn và ghi chú. Cho phép bổ sung hoặc chỉnh sửa nhãn sau phiên học. Thống nhất một số nhãn dùng chung (chủ động thực hiện, cần trợ giúp, chưa phản hồi, từ chối, nghỉ, không xác định được...) và nhãn riêng cho từng loại bài. **Một phần.** Xem phần liên kết nhiệm vụ ở mục 4.3.
-- [ ] Tách đánh giá của chuyên gia khỏi cảnh báo tự động của VRA. **Một phần.** Giao diện đã chia hai nguồn. Ghi chú chuyên gia ở màn tổng kết vẫn được lưu trong `auto_alerts`.
+- [x] Tách đánh giá của chuyên gia khỏi cảnh báo tự động của VRA. Giao diện, luồng chốt phiên (`finalizeSession`), trang `/reports/alerts` (4 cột chỉ đọc) và gói xuất nghiên cứu (`auto_alerts.csv`) đã tách bạch hoàn toàn và khóa bất biến `auto_alerts[]` (không còn ghi chú chuyên gia trong `auto_alerts`).
 
 ### 4.1. Hồ sơ nghiên cứu theo mã trẻ (FEAT-10, SEC-23):
 
@@ -69,10 +69,10 @@
 - [x] Chuẩn hóa bộ nhãn 2 tầng: 8 nhãn dùng chung (Chủ động thực hiện, Cần trợ giúp, Chưa phản hồi, Từ chối, Nghỉ tạm, Căng thẳng, Bình tĩnh trở lại, Không xác định được), nhãn riêng theo 3 loại bài (Thực hành: 4 nhãn; Khám phá: 3 nhãn; Trắc nghiệm: 2 nhãn) và bổ sung nhãn tổng quát `Khác` (`label_code: "custom"`, kèm nhãn tự nhập tùy chọn) dùng đồng nhất cả trong phòng Live lẫn sau phiên, kèm nút icon ? mở hướng dẫn sử dụng.
 - [x] Trong phòng Live: bố cục 6 nút gọn + popover mở rộng chống vỡ khung, không cần gạt chế độ (nút thường bấm 1 chạm; 3 trạng thái kéo dài Từ chối, Nghỉ tạm, Căng thẳng bấm lần 1 bắt đầu đếm và lần 2 kết thúc), kèm nút `×` xóa nhanh. Sau phiên: nâng cấp trang Nhật ký hành vi (`/dashboard/expert/reports/behavior`) thành bố cục Studio 2 cột kiểu CapCut (chọn nhãn + video ghi hình VR kèm cụm phát/tua 5s + dòng thời gian quan sát thu phóng `25%–800%`, phân biệt ghim mốc thời điểm và thanh khoảng thời gian tỷ lệ thật, nháp tức thì 0 ms + nút `Lưu thay đổi` `action: "sync"` và cảnh báo khi rời/tải lại trang).
 
-### 4.4. Tách bạch đánh giá chuyên gia khỏi cảnh báo tự động của VRA (FEAT-12):
+### 4.4. Tách bạch đánh giá chuyên gia khỏi cảnh báo tự động của VRA (FEAT-12, ENH-25):
 
-- [x] Tách thành 2 khu vực độc lập có nhãn nguồn rõ ràng trên cả phòng Live (cột Tín hiệu tự động VRA chỉ đọc và cột Gán nhãn hành vi — Chuyên gia), trang Báo cáo tổng quan, trang Cảnh báo tự động và trong prompt gợi ý AI.
-- [ ] Bảo đảm dữ liệu cảm biến tự động của VRA bất biến và tách khỏi nhận định chuyên môn của chuyên gia. **Chưa đạt.** Màn tổng kết vẫn lưu ghi chú của chuyên gia trong `auto_alerts`.
+- [x] Tách thành 2 khu vực độc lập có nhãn nguồn rõ ràng trên cả phòng Live (cột Tín hiệu tự động VRA chỉ đọc và cột Gán nhãn hành vi — Chuyên gia), Modal Tổng kết, trang Báo cáo tổng quan, trang Cảnh báo tự động và trong prompt gợi ý AI.
+- [x] Bảo đảm dữ liệu cảm biến tự động của VRA bất biến và tách khỏi nhận định chuyên môn của chuyên gia. Đã gỡ hoàn toàn ô nhập ghi chú trên từng cảnh báo ở Modal Tổng kết, lọc bỏ trường `note` và khóa lạ theo allowlist 17 trường cảm biến trong `finalizeSession`, bỏ cột "Ghi chú lâm sàng" trên `/dashboard/expert/reports/alerts` và bỏ qua `note` lịch sử trong `auto_alerts.csv`.
 
 ## 5. Bổ sung lưu trữ và xuất dữ liệu
 
