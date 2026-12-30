@@ -49,12 +49,12 @@
 - [ ] Tận dụng behavior_logs hiện có, bổ sung nút/biểu mẫu để chuyên gia đánh dấu hành vi, thời điểm hoặc khoảng thời gian, nhiệm vụ, người gán nhãn và ghi chú. Cho phép bổ sung hoặc chỉnh sửa nhãn sau phiên học. Thống nhất một số nhãn dùng chung (chủ động thực hiện, cần trợ giúp, chưa phản hồi, từ chối, nghỉ, không xác định được...) và nhãn riêng cho từng loại bài. **Một phần.** Xem phần liên kết nhiệm vụ ở mục 4.3.
 - [ ] Tách đánh giá của chuyên gia khỏi cảnh báo tự động của VRA. **Một phần.** Giao diện đã chia hai nguồn. Ghi chú chuyên gia ở màn tổng kết vẫn được lưu trong `auto_alerts`.
 
-### 4.1. Hồ sơ nghiên cứu theo mã trẻ (FEAT-10):
+### 4.1. Hồ sơ nghiên cứu theo mã trẻ (FEAT-10, SEC-23):
 
 - [x] Bổ sung mã trẻ (child_code — cho phép nhập tay hoặc bấm tạo ngẫu nhiên, khóa bất biến sau khi cấp) và nâng cấp trường năm sinh sang ngày tháng năm sinh đầy đủ theo định dạng Việt Nam dd/mm/yyyy (tính tuổi chính xác; đã backfill 13/13 hồ sơ sang `birthDate` và chủ động xóa trường `birthYear` cũ trên DB để tránh lưu trùng, đồng thời giữ fallback đọc ngược an toàn trong `getChildAge()` cho dữ liệu cũ).
 - [x] Mở rộng nhóm trường research_profile trên child_profiles gồm 4 cụm: Khả năng giao tiếp (mức độ, hình thức giao tiếp, ghi chú), Sử dụng VR (mức độ quen kính, thời lượng đeo phù hợp, ghi chú), Nhu cầu hỗ trợ (mức độ hỗ trợ, kiểu gợi ý hiệu quả, ghi chú) và Thông tin chuyên môn mở rộng (kèm dấu vết người và thời điểm cập nhật).
 - [x] Bổ sung giao diện chỉnh sửa đầy đủ hồ sơ trẻ dùng chung cho cả Chuyên gia được phân công và Quản lý trung tâm (cập nhật luôn modal thêm trẻ mới). Giữ chế độ chỉ đọc cho Phụ huynh.
-- [ ] Ẩn ghi chú chuyên môn nội bộ với Phụ huynh. **Chưa đạt.** Trang Phụ huynh vẫn hiển thị ghi chú chẩn đoán và ghi chú chuyên môn khi có dữ liệu.
+- [x] Ẩn ghi chú chuyên môn nội bộ với Phụ huynh. Đã lọc bỏ hoàn toàn `diagnosis_notes` và `research_profile` ở cả tầng Server Action (`getParentChildren`, `getChildProfileDetail`) lẫn giao diện `/dashboard/parent/children/[id]`, giữ nguyên quyền xem/sửa của Chuyên gia và Quản lý trung tâm.
 
 ### 4.2. Đánh giá kỹ năng ban đầu, sau mỗi phiên và đánh giá tiếp theo (FEAT-11, ENH-22):
 
